@@ -1,6 +1,7 @@
 package edgecache
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -230,5 +231,50 @@ func BenchmarkJSONBypass(b *testing.B) {
 	}
 	if calls != b.N || c.Stats().Entries != 0 {
 		b.Fatal("cached JSON")
+	}
+}
+
+func TestDisconnectAfterBody(t *testing.T) {
+	for _, tc := range []struct{ length, want string }{{"3", "hit"}, {"4", "miss"}, {"", "miss"}} {
+		t.Run("length="+tc.length, func(t *testing.T) {
+			c := testCache(t, Config{})
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+			h := c.Wrap(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if tc.length != "" {
+					w.Header().Set("Content-Length", tc.length)
+				}
+				w.Write([]byte("abc"))
+				cancel()
+			}))
+			h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequestWithContext(ctx, "GET", "/live/", nil))
+			if got := serve(h, "/live/", nil).Header().Get("X-Office-Cache"); got != tc.want {
+				t.Fatalf("got %s, want %s", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestPendingPublication(t *testing.T) {
+	c := testCache(t, Config{})
+	bodyWritten, finish := make(chan struct{}), make(chan struct{})
+	var calls atomic.Int32
+	h := c.Wrap(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		n := calls.Add(1)
+		w.Header().Set("Content-Length", "3")
+		w.Write([]byte("abc"))
+		if n == 1 {
+			close(bodyWritten)
+			<-finish
+		}
+	}))
+	done := make(chan struct{})
+	go func() { defer close(done); serve(h, "/live/", nil) }()
+	<-bodyWritten
+	time.AfterFunc(20*time.Millisecond, func() { close(finish) })
+	second := serve(h, "/live/", nil)
+	<-done
+	if calls.Load() != 1 || second.Header().Get("X-Office-Cache") != "hit" || second.Body.String() != "abc" {
+		t.Fatal(calls.Load(), second)
 	}
 }

@@ -219,8 +219,9 @@ func TestN20(t *testing.T) {
 	check(!bytes.Contains(get("/production"), []byte(reg.ID)), "stale entry")
 	first := request("GET", "/live/", 200, nil, nil)
 	next := request("GET", "/live/", 200, nil, nil)
+	t.Logf("X-Office-Cache=%s,%s", first.header.Get("X-Office-Cache"), next.header.Get("X-Office-Cache"))
 	check(first.header.Get("X-Office-Cache") == "miss" && next.header.Get("X-Office-Cache") == "hit" && bytes.Equal(first.body, next.body) && len(first.body) > 0, "cache")
-	t.Logf("X-Office-Cache=miss,hit SHA-256=%s", sha(next.body))
+	t.Logf("live SHA-256=%s", sha(next.body))
 	data := read(filepath.Join(root, "sys", "assets", "office.svg"))
 	path := "/asset/" + sha(data) + "/office/office.svg"
 	ticket := strings.TrimSpace(string(runCLI("ticket", "-asset", path)))

@@ -64,7 +64,18 @@ func (c *Cache) Wrap(origin http.Handler) http.Handler {
 				fill = false
 			}
 		}
-		e, owner := c.lookup(key, fill)
+		e, owner, pending := c.lookup(key, fill)
+		// The client may already have read the last byte while the previous
+		// handler is closing its cache file. Wait only for that key, outside mu.
+		if pending != nil {
+			select {
+			case <-pending:
+				e, _, _ = c.lookup(key, false)
+			case <-r.Context().Done():
+				return
+			case <-time.After(time.Second): // A slow origin must not block other readers indefinitely.
+			}
+		}
 		if e != nil {
 			defer c.release(e)
 			body, closeFile, err := c.reader(e)
@@ -87,7 +98,10 @@ func (c *Cache) Wrap(origin http.Handler) http.Handler {
 		t := &capture{ResponseWriter: w, c: c, e: &entry{key: key}, expected: -1}
 		defer t.cleanup()
 		origin.ServeHTTP(t, r)
-		if t.file != nil && !t.failed && r.Context().Err() == nil && t.e.size > 0 && (t.expected < 0 || t.expected == t.e.size) && time.Now().Before(t.e.expires) {
+		// A client closing a non-persistent connection after receiving the full
+		// Content-Length can cancel the request before ServeHTTP returns.
+		complete := t.expected == t.e.size || (t.expected < 0 && r.Context().Err() == nil)
+		if t.file != nil && !t.failed && complete && t.e.size > 0 && time.Now().Before(t.e.expires) {
 			if err := t.file.Close(); err == nil {
 				if t.hash != nil {
 					t.e.header.Set("ETag", fmt.Sprintf("\"%x\"", t.hash.Sum(nil)))
@@ -121,6 +135,7 @@ func (t *capture) cleanup() {
 	}
 	t.c.mu.Lock()
 	t.c.disk -= released
+	close(t.c.filling[t.e.key])
 	delete(t.c.filling, t.e.key)
 	t.c.mu.Unlock()
 }

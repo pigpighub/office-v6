@@ -46,7 +46,7 @@ type Cache struct {
 	disk, memory int64
 	lru          list.List
 	byKey        map[string]*entry
-	filling      map[string]bool
+	filling      map[string]chan struct{}
 }
 
 func New(c Config) (*Cache, error) {
@@ -69,7 +69,7 @@ func New(c Config) (*Cache, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Cache{cfg: c, dir: dir, byKey: make(map[string]*entry), filling: make(map[string]bool)}, nil
+	return &Cache{cfg: c, dir: dir, byKey: make(map[string]*entry), filling: make(map[string]chan struct{})}, nil
 }
 
 // Close removes this instance's disposable cache after requests drain.
@@ -123,24 +123,27 @@ func (c *Cache) reserve(n int64) bool {
 	return true
 }
 
-func (c *Cache) lookup(key string, fill bool) (*entry, bool) {
+func (c *Cache) lookup(key string, fill bool) (*entry, bool, <-chan struct{}) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if e := c.byKey[key]; e != nil {
 		if time.Now().Before(e.expires) {
 			c.lru.MoveToFront(e.elem)
 			e.active++
-			return e, false
+			return e, false, nil
 		}
 		if !c.remove(e) {
-			return nil, false
+			return nil, false, nil
 		}
 	}
-	if fill && !c.filling[key] {
-		c.filling[key] = true
-		return nil, true
+	if fill {
+		if pending := c.filling[key]; pending != nil {
+			return nil, false, pending
+		}
+		c.filling[key] = make(chan struct{})
+		return nil, true, nil
 	}
-	return nil, false
+	return nil, false, nil
 }
 
 func (c *Cache) release(e *entry) {
