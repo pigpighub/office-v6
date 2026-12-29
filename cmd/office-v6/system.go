@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"agi.local/office-v6/control"
+	"agi.local/office-v6/federation"
 	"agi.local/office-v6/fhs"
 	"agi.local/office-v6/gateway"
 	"agi.local/office-v6/netkernel"
@@ -142,7 +143,28 @@ func live(root *os.Root) http.Handler {
 	})
 }
 
-func assemble(root *os.Root, c *gateway.Catalog, events portal.Publisher, origin string, used int64) (http.Handler, func(), error) {
+func loadFederation(root *os.Root, roster string, cfg federation.Config) (*federation.Engine, error) {
+	cfg.FactoryID = "4060"
+	var data []byte
+	var err error
+	if roster == "" {
+		data, err = root.ReadFile("etc/nodes.json")
+		if errors.Is(err, fs.ErrNotExist) {
+			return federation.Observe(cfg)
+		}
+	} else {
+		data, err = os.ReadFile(roster)
+	}
+	if err != nil {
+		return nil, err
+	}
+	if err := json.Unmarshal(data, &cfg.Nodes); err != nil {
+		return nil, err
+	}
+	return federation.New(cfg)
+}
+
+func assemble(root *os.Root, c *gateway.Catalog, events portal.Publisher, origin string, used int64, engine *federation.Engine) (http.Handler, func(), error) {
 	for _, d := range []string{"var/lib", "var/cache", "work/live"} {
 		if err := root.MkdirAll(d, 0700); err != nil {
 			return nil, nil, err
@@ -189,6 +211,8 @@ func assemble(root *os.Root, c *gateway.Catalog, events portal.Publisher, origin
 	mux.Handle("GET /live/", k)
 	mux.Handle("/asset/", k)
 	mux.Handle("/v6/", store.Handler())
+	mux.Handle("/api/v1/federation/", engine.Handler())
+	mux.Handle("GET /nodes", portal.Nodes(engine))
 	mount := c.MountHandler(os.Getenv("AIP_PORTAL_TOKEN"))
 	mux.HandleFunc("POST /api/v1/production/apps/{id}/mount", mount)
 	mux.HandleFunc("DELETE /api/v1/production/apps/{id}/mount", mount)

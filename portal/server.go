@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"agi.local/office-v6/control"
+	"agi.local/office-v6/federation"
 	"agi.local/office-v6/gateway"
 	"agi.local/office-v6/netkernel/pkg/quota"
 	"agi.local/office-v6/uikit"
@@ -54,6 +55,19 @@ func Stations(c Catalog, events Publisher, store *control.Store, meter *quota.Me
 	mux.HandleFunc("GET /api/v1/production/mounts", s.list)
 	mux.HandleFunc("GET /production/{id}", s.app)
 	mux.HandleFunc("GET /production/apps/{id}/{tab}", s.app)
+	return protected(mux)
+}
+
+// Nodes remains available even if the AIP registry cannot be read.
+func Nodes(engine *federation.Engine) http.Handler {
+	return protected(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		summary := engine.Summary()
+		station := &uikit.Station{Nodes: &summary, Paused: r.URL.Query().Get("refresh") == "off"}
+		render(w, uikit.Shell{Title: "节点总览", AdminURL: "/admin", Station: station}, "")
+	}))
+}
+
+func protected(mux http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; img-src data:; frame-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 		w.Header().Set("Cache-Control", "no-store")

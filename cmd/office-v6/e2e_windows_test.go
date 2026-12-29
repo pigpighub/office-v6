@@ -180,6 +180,7 @@ func TestN20(t *testing.T) {
 	for _, path := range []string{"/", "/admin", "/production"} {
 		b := string(get(path))
 		check(strings.Contains(b, "--ag-canvas") && strings.Contains(b, "10 TB") && strings.Contains(b, "<meter"), "Aero or quota card")
+		check(strings.Contains(b, `href="/nodes">节点</a>`), "nodes navigation")
 		if path == "/admin" {
 			for _, s := range []string{"系统维护 · 6", "底座研发 · 8", "重点设计 · 1", "新 AIP 研发 · 5"} {
 				check(strings.Contains(b, s), s)
@@ -189,6 +190,10 @@ func TestN20(t *testing.T) {
 			check(!strings.Contains(b, reg.ID), "premature registration")
 		}
 	}
+	nodes := string(get("/nodes"))
+	check(strings.Contains(nodes, "0 / 6 在线") && strings.Contains(nodes, "--ag-canvas"), "default federation page")
+	check(json.Valid(get("/api/v1/federation/summary")), "federation summary")
+	request("POST", "/api/v1/federation/heartbeat", 401, []byte(`{"node_id":"4060"}`), nil)
 	mount := "/api/v1/production/apps/hello-aip/mount"
 	headers := map[string]string{"Authorization": "Bearer " + token, "Content-Type": "application/json", "X-AIP-Stamp-SHA256": reg.Digest}
 	request("POST", mount, 403, []byte(`{"app_id":"hello-aip","stamp_sha256":"`+reg.Digest+`"}`), headers)

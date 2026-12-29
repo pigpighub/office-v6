@@ -1,0 +1,12 @@
+{
+  "month": "2026-12",
+  "unit": "GB",
+  "host_gb": 296.769073355474,
+  "object_storage_gb": 2.722255e-06,
+  "used_gb": 296.769076077729,
+  "limit_gb": 10240,
+  "includes_object_storage": true,
+  "updated_at": "2026-12-29T20:51:20Z",
+  "last_interval_end": "2026-12-29T19:00:00Z",
+  "tx_delta_bytes": 58624745111
+}

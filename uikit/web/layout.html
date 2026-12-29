@@ -1,11 +1,12 @@
 {{define "styles"}}<style>{{template "production.css"}}
 {{template "aip.css"}}</style>{{end}}
 
-{{define "document"}}<!doctype html>
+{{define "document"}}{{ $nodes := and .Station .Station.Nodes }}<!doctype html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+{{if and $nodes (not .Station.Paused)}}<meta http-equiv="refresh" content="15">{{end}}
 <title>{{.Title}}{{if .Tab}} · {{.Heading}}{{end}} · OfficeOS</title>
 <link rel="icon" href="{{logo}}">
 {{template "styles"}}
@@ -17,9 +18,12 @@
     <a class="brand" href="{{if .Station}}/{{else}}{{.PortalURL}}{{end}}"><img src="{{logo}}" width="39" height="39" alt="">OfficeOS</a>
     <nav class="switch" aria-label="切换站点">
       {{with local .AdminURL}}<a href="{{.}}"{{if $.Admin}} aria-current="page"{{end}}>管理站</a>{{end}}
-      <a href="{{.PortalURL}}"{{if and (not .Admin) (or (not .Station) (not .Station.Home))}} aria-current="page"{{end}}>生产总站</a>
+      <a href="{{.PortalURL}}"{{if not (or .Admin $nodes (and .Station .Station.Home))}} aria-current="page"{{end}}>生产总站</a>
+      {{with .Station}}<a href="/nodes"{{if .Nodes}} aria-current="page"{{end}}>节点</a>{{end}}
     </nav>
-    <span id="count" role="status"{{if .Apps}} class="ready"{{end}}>{{len .Apps}} 个标准 AIP</span>
+    {{if $nodes}}
+    <span id="count" role="status"{{if not .Station.Paused}} class="ready"{{end}}>{{if .Station.Paused}}已暂停自动刷新{{else}}每 15 秒刷新{{end}}</span>
+    {{else}}<span id="count" role="status"{{if .Apps}} class="ready"{{end}}>{{len .Apps}} 个标准 AIP</span>{{end}}
   </div>
 </header>
 <main>
@@ -31,13 +35,16 @@
     {{if or .Apps .Tab .Description .Quota .Stamp (ne .Title "生产总站")}}
     <div class="head">
       <h1 id="title">{{.Title}}</h1>
+      {{if $nodes}}
+      <div class="actions">{{if .Station.Paused}}<a class="secondary" href="/nodes">恢复自动刷新</a>{{else}}<a class="secondary" href="/nodes?refresh=off">暂停自动刷新</a>{{end}}</div>
+      {{end}}
       {{if .Tab}}<nav id="tabs" class="switch" aria-label="应用页面">
           <a href="{{.Routes.Input}}"{{if eq .Tab "input"}} aria-current="page"{{end}}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h6m4 0h6M4 17h10m4 0h2"/><circle cx="12" cy="7" r="2.5"/><circle cx="16" cy="17" r="2.5"/></svg>输入</a>
           <a href="{{.Routes.Run}}"{{if eq .Tab "run"}} aria-current="page"{{end}}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12h5l3-9 4 18 3-9h5"/></svg>运行</a>
           <a href="{{.Routes.Output}}"{{if eq .Tab "output"}} aria-current="page"{{end}}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5zM9 11h6m-6 5h5"/></svg>输出</a>
       </nav>{{end}}
     </div>
-    <div id="stage" class="wrap">
+    <div id="stage"{{if not $nodes}} class="wrap"{{end}}>
       {{with .Description}}<p class="description">{{.}}</p>{{end}}
       {{with .Station}}{{template "station" .}}{{end}}
       {{if .Input}}{{template "input" .}}{{end}}

@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"agi.local/office-v6/bus"
+	"agi.local/office-v6/federation"
 	"agi.local/office-v6/fhs"
 	"agi.local/office-v6/gateway"
 	"agi.local/office-v6/internal/v6ctl"
@@ -57,6 +58,12 @@ func run(args []string, out io.Writer) error {
 	stdin := flags.Bool("exit-on-eof", false, "shut down when stdin closes")
 	baseline := flags.Int64("used", 0, "billing period usage in bytes")
 	port := flags.Int("port", 18609, "loopback HTTP port")
+	var fed federation.Config
+	nodes := flags.String("nodes", "", "trusted federation nodes (default ROOT/etc/nodes.json)")
+	flags.StringVar(&fed.QuotaFile, "quota-file", os.Getenv("OFFICE_SG_QUOTA_FILE"), "N32 Singapore outbound quota snapshot")
+	flags.StringVar(&fed.HostlockFile, "hostlock", "", "4060 hostlock snapshot (overrides heartbeat slots)")
+	flags.IntVar(&fed.MaxSlots, "max-slots", 6, "capacity for hostlock records without a limit")
+	flags.DurationVar(&fed.StaleAfter, "stale", 90*time.Second, "node and slot expiry")
 	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return nil
@@ -110,6 +117,10 @@ func run(args []string, out io.Writer) error {
 		}
 		return nil
 	}
+	engine, err := loadFederation(r, *nodes, fed)
+	if err != nil {
+		return fmt.Errorf("federation: %w", err)
+	}
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
 	events := bus.New(64)
@@ -124,7 +135,7 @@ func run(args []string, out io.Writer) error {
 		return err
 	}
 	defer ln.Close()
-	handler, closeAll, err := assemble(r, c, events, "http://"+ln.Addr().String(), *baseline)
+	handler, closeAll, err := assemble(r, c, events, "http://"+ln.Addr().String(), *baseline, engine)
 	if err != nil {
 		return err
 	}
