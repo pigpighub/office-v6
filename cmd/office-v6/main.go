@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"io"
 	"log"
-	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -120,7 +119,7 @@ func run(args []string, out io.Writer) error {
 			log.Print(err)
 		}
 	}()
-	ln, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", *port))
+	ln, err := listenLoopback(*port)
 	if err != nil {
 		return err
 	}
