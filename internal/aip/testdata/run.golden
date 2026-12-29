@@ -1,0 +1,72 @@
+<a href="#work">跳至主要内容</a>
+<header>
+<div>
+<a href="/production">
+<img src="[logo]" width="39" height="39" alt="">OfficeOS</a>
+<nav aria-label="切换站点">
+<a href="/admin">管理站</a>
+<a href="/production" aria-current="page">生产总站</a>
+</nav>
+<span id="count" role="status">1 个标准 AIP</span>
+</div>
+</header>
+<main>
+<aside aria-label="标准 AIP">
+<h2>标准 AIP</h2>
+<div id="apps">
+<a href="/input" aria-current="page">
+<span>文本统计</span>
+</a>
+</div>
+</aside>
+<section id="work" tabindex="-1" aria-labelledby="title">
+<div>
+<h1 id="title">文本统计</h1>
+<nav id="tabs" aria-label="应用页面">
+<a href="/input">输入</a>
+<a href="/run" aria-current="page">运行</a>
+<a href="/output">输出</a>
+</nav>
+</div>
+<div id="stage">
+<div>
+<strong role="status">统计完成</strong>
+<span>100%</span>
+<progress aria-label="运行进度" value="100" max="100">
+</progress>
+</div>
+<ol aria-label="运行步骤">
+<li>
+<b>读取文本</b>
+<span data-state="done">已完成</span>
+</li>
+<li>
+<b>统计字符和行数</b>
+<span data-state="done">已完成</span>
+</li>
+<li>
+<b>生成结果</b>
+<span data-state="done">已完成</span>
+</li>
+</ol>
+<div>
+<a href="/output">查看输出</a>
+<a href="/input">返回输入</a>
+</div>
+<footer>
+<div>
+<div>
+<span>本次输入</span>
+<strong>14 / 10000 字符</strong>
+</div>
+<meter aria-label="本次输入" min="0" max="10000" value="14">
+</meter>
+</div>
+<div>
+<span>Ed25519 钢印</span>
+<strong role="status">未提供钢印</strong>
+</div>
+</footer>
+</div>
+</section>
+</main>

@@ -1,0 +1,19 @@
+{
+  "batch_id": "251b1a44-9901-4bd3-a716-4cf41e55d409",
+  "total": 188,
+  "imported": 20,
+  "domains": {
+    "arch_design": 1,
+    "infra_dev": 8,
+    "new_aip_dev": 5,
+    "remote_ops": 6
+  },
+  "archived": 137,
+  "quarantined": 31,
+  "verified": 188,
+  "source_sha256": "ff5d8919a944c0efb568ec1d2c6e86bb4502ab4394efb16942da1dccd0cdcb44",
+  "managed_sha256": "1cef6a348444a152fee98b4bed3126114876b0796c9152f3cbd0bb23e46529e9",
+  "archive_sha256": "317a2ee1a03cc0b9f062dbc0d6b265a7b2a169a15bb699eff73a8ef80bd640ad",
+  "quarantine_sha256": "3416dd5828a4e5efe59b29a96c929929bf7d25ac820352cd0b0071ca7519714e",
+  "report_sha256": "60eb811b100321f9bc8b0605ba1b134dccee0a3f12c29f4075014e3815fec6d1"
+}

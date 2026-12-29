@@ -1,0 +1,47 @@
+{{define "input"}}
+<form method="post" action="{{if .Input.Action}}{{local .Input.Action}}{{else}}{{.Routes.Run}}{{end}}">
+  {{with .Input.Error}}<p role="alert" class="error">{{.}}</p>{{end}}
+  {{range $i, $f := .Input.Fields}}
+  <div class="field">
+    <label for="field-{{$i}}">{{.Label}}{{if .Required}}<span>（必填）</span>{{end}}</label>
+    {{if .Multiline}}<textarea rows="7" {{template "attributes" .}} id="field-{{$i}}"{{if .Hint}} aria-describedby="hint-{{$i}}"{{end}}>
+{{.Value}}</textarea>
+    {{else}}<input type="text" {{template "attributes" .}} id="field-{{$i}}" value="{{.Value}}"{{if .Hint}} aria-describedby="hint-{{$i}}"{{end}}>{{end}}
+    {{if .Hint}}<small id="hint-{{$i}}">{{.Hint}}</small>{{end}}
+  </div>
+  {{end}}
+  <div class="actions"><button class="primary" type="submit"{{if and .Input.Action (not (local .Input.Action))}} disabled{{end}}>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4l13 8-13 8z"/></svg>{{or .Input.Submit "开始运行"}}</button>
+    <button class="secondary" type="reset">重置</button>
+  </div>
+</form>{{end}}
+
+{{define "attributes"}}name="{{.Name}}"{{if .Placeholder}} placeholder="{{.Placeholder}}"{{end}}{{if .Required}} required{{end}}{{if gt .MaxLength 0}} maxlength="{{.MaxLength}}"{{end}}{{end}}
+
+{{define "run"}}
+<div class="progress">
+  <strong role="status">{{or .Run.Status "等待运行"}}</strong><span>{{percent .Run.Progress}}%</span>
+  <progress aria-label="运行进度" value="{{percent .Run.Progress}}" max="100"></progress>
+</div>
+{{if .Run.Steps}}<ol aria-label="运行步骤">
+  {{range .Run.Steps}}<li>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/>
+      {{if eq .State "done"}}<path d="m8 12 3 3 5-6"/>{{else if eq .State "failed"}}<path d="m9 9 6 6m0-6-6 6"/>{{else}}<path d="M12 7v5l3 2"/>{{end}}
+    </svg>
+    <b>{{.Name}}</b><span data-state="{{.State}}">{{.State.Label}}</span>
+  </li>{{end}}
+</ol>{{end}}
+<div class="actions">{{if .Run.Ready}}<a class="primary" href="{{.Routes.Output}}">查看输出</a>
+{{else}}<a class="secondary" href="{{.Routes.Run}}">刷新状态</a>{{end}}
+<a class="secondary" href="{{.Routes.Input}}">返回输入</a></div>{{end}}
+
+{{define "output"}}
+{{if .Output.Result}}<h2>输出结果</h2><pre id="result" tabindex="0">
+{{.Output.Result}}</pre>
+{{else}}<p role="status">暂无输出结果</p>{{end}}
+<div class="actions">
+  {{with local .Output.DownloadURL}}<a class="primary" href="{{.}}" download>下载结果</a>{{end}}
+  {{if .Output.Result}}<button type="button" class="secondary" id="copy" hidden>复制结果</button>{{end}}
+  <a class="secondary" href="{{.Routes.Input}}">返回输入</a>
+  <span role="status" id="notice"></span>
+</div>{{end}}

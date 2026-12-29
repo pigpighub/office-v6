@@ -1,0 +1,30 @@
+{{define "station"}}
+{{if .Partial}}<p class="error" role="alert">部分应用未通过校验或暂时无法读取。</p>{{end}}
+{{if .Home}}
+<div class="stations">
+  <a href="/admin"><strong>管理站 →</strong><span>查看四个管理域的记录和处理状态</span></a>
+  <a href="/production"><strong>生产总站 →</strong><span>打开已注册的 AIP，查看版本和工厂钢印</span></a>
+</div>
+{{end}}
+{{range .Domains}}
+<details><summary>{{.Name}} · {{len .Items}} 条记录</summary>
+{{range .Items}}<div class="record"><span>{{.Title}}</span><small>{{.Status}}</small></div>{{else}}<p>暂无记录</p>{{end}}
+</details>
+{{end}}
+{{if and .Domains .Registry}}<h2>已注册的 AIP</h2>{{end}}
+{{range .Registry}}
+<section class="release">
+  <a href="{{local .Path}}"><strong>{{.Name}} →</strong></a>
+  <small>{{.ID}} · {{.Version}}</small>
+  {{template "stamp" .Stamp}}
+  <details><summary>查看验证信息</summary>
+    <p>工厂运行编号　<code>{{.Run}}</code></p>
+    <p>钢印 SHA-256　<code>{{.Stamp.SHA256}}</code></p>
+  </details>
+</section>
+{{end}}
+{{with .Page}}
+<p>挂载路径　<code>{{.Route}}</code></p>
+{{if .Message}}<p>{{.Message}}</p>{{else if .HTML}}<iframe title="应用页面" sandbox srcdoc="{{.Body}}"></iframe>{{else}}<pre>{{.Body}}</pre>{{end}}
+{{end}}
+{{end}}

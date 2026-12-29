@@ -1,0 +1,99 @@
+{{define "styles"}}<style>{{template "production.css"}}
+{{template "aip.css"}}</style>{{end}}
+
+{{define "document"}}<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{.Title}}{{if .Tab}} · {{.Heading}}{{end}} · OfficeOS</title>
+<link rel="icon" href="{{logo}}">
+{{template "styles"}}
+</head>
+<body>
+<a class="skip" href="#work">跳至主要内容</a>
+<header>
+  <div class="bar">
+    <a class="brand" href="{{if .Station}}/{{else}}{{.PortalURL}}{{end}}"><img src="{{logo}}" width="39" height="39" alt="">OfficeOS</a>
+    <nav class="switch" aria-label="切换站点">
+      {{with local .AdminURL}}<a href="{{.}}"{{if $.Admin}} aria-current="page"{{end}}>管理站</a>{{end}}
+      <a href="{{.PortalURL}}"{{if and (not .Admin) (or (not .Station) (not .Station.Home))}} aria-current="page"{{end}}>生产总站</a>
+    </nav>
+    <span id="count" role="status"{{if .Apps}} class="ready"{{end}}>{{len .Apps}} 个标准 AIP</span>
+  </div>
+</header>
+<main>
+  {{if .Apps}}<aside aria-label="标准 AIP">
+    <h2>标准 AIP</h2>
+    <div id="apps">{{range .Apps}}{{template "card" .}}{{end}}</div>
+  </aside>{{end}}
+  <section id="work" tabindex="-1" aria-labelledby="title">
+    {{if or .Apps .Tab .Description .Quota .Stamp (ne .Title "生产总站")}}
+    <div class="head">
+      <h1 id="title">{{.Title}}</h1>
+      {{if .Tab}}<nav id="tabs" class="switch" aria-label="应用页面">
+          <a href="{{.Routes.Input}}"{{if eq .Tab "input"}} aria-current="page"{{end}}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h6m4 0h6M4 17h10m4 0h2"/><circle cx="12" cy="7" r="2.5"/><circle cx="16" cy="17" r="2.5"/></svg>输入</a>
+          <a href="{{.Routes.Run}}"{{if eq .Tab "run"}} aria-current="page"{{end}}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12h5l3-9 4 18 3-9h5"/></svg>运行</a>
+          <a href="{{.Routes.Output}}"{{if eq .Tab "output"}} aria-current="page"{{end}}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5zM9 11h6m-6 5h5"/></svg>输出</a>
+      </nav>{{end}}
+    </div>
+    <div id="stage" class="wrap">
+      {{with .Description}}<p class="description">{{.}}</p>{{end}}
+      {{with .Station}}{{template "station" .}}{{end}}
+      {{if .Input}}{{template "input" .}}{{end}}
+      {{if .Run}}{{template "run" .}}{{end}}
+      {{if .Output}}{{template "output" .}}{{end}}
+      {{if or .Quota .Stamp}}<footer>
+        {{with .Quota}}{{template "quota" .}}{{end}}
+        {{with .Stamp}}{{template "stamp" .}}{{end}}
+      </footer>{{end}}
+    </div>
+    {{else}}
+    <div id="empty">
+    <svg class="illustration" viewBox="0 0 360 194" aria-hidden="true">
+      <defs>
+        <linearGradient id="ice" x2=".9" y2="1">
+          <stop stop-color="#51e8fb"/><stop offset=".48" stop-color="#239eff"/><stop offset="1" stop-color="#1058ed"/>
+        </linearGradient>
+        <linearGradient id="glass" x2=".6" y2="1">
+          <stop stop-color="white"/><stop offset="1" stop-color="#c2efff" stop-opacity=".76"/>
+        </linearGradient>
+        <path id="layer" d="M166 30Q180 23 194 30L259 63Q271 70 259 77L194 110Q180 117 166 110L101 77Q89 70 101 63Z"/>
+      </defs>
+      <g stroke="#80bae9" stroke-dasharray="4 6" stroke-width="1.3">
+        <path d="M28 129h38l48-25M334 62h-40l-39 23M66 47l47 24M297 145l-59-30"/>
+      </g>
+      <g fill="white" stroke="#7dbfec">
+        <circle cx="28" cy="129" r="5"/><circle cx="334" cy="62" r="5"/>
+        <circle cx="66" cy="47" r="4"/><circle cx="297" cy="145" r="4"/>
+      </g>
+      <g stroke="white" stroke-width="1.5">
+        <use href="#layer" y="51" fill="url(#ice)" opacity=".42"/>
+        <use href="#layer" y="26" fill="url(#ice)"/>
+        <use href="#layer" fill="url(#glass)"/>
+      </g>
+      <path fill="url(#ice)" stroke="none" d="m180 48 20 10-20 10-20-10zm-25 13 20 10-20 10-20-10zm50 0 20 10-20 10-20-10zm-25 13 20 10-20 10-20-10z"/>
+    </svg>
+    <h1 id="title">暂无已注册的 AIP</h1>
+    <p>安装标准 AIP 后，即可在这里查看输入参数、运行状态和输出结果。</p>
+    <a id="refresh" href="{{.PortalURL}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></svg>刷新列表</a>
+    </div>
+    {{end}}
+  </section>
+</main>
+{{if not .Station}}<script>{{template "aip.js"}}</script>{{end}}
+</body>
+</html>{{end}}
+
+{{define "card"}}<a class="portal-card"{{with local .Href}} href="{{.}}"{{else}} aria-disabled="true"{{end}}{{if .Current}} aria-current="page"{{end}}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/></svg><span>{{.Name}}</span></a>{{end}}
+
+{{define "quota"}}<div class="quota">
+  <div><span>{{or .Label "使用额度"}}</span><strong>{{if .Display}}{{.Display}}{{else}}{{.Used}}{{if gt .Limit 0}} / {{.Limit}}{{end}} {{.Unit}}{{end}}</strong></div>
+  {{if gt .Limit 0}}<meter aria-label="{{or .Label "使用额度"}}" min="0" max="{{.Limit}}" value="{{.Used}}"></meter>{{else}}<span>未设置上限</span>{{end}}
+</div>{{end}}
+
+{{define "stamp"}}<div class="stamp">
+  <span>Ed25519 钢印</span>
+  {{with .Fingerprint}}<span>SHA-256 <code>{{.}}</code></span>{{end}}
+  <strong role="status"{{if .Fingerprint}}{{if eq .State 1}} class="valid"{{else if eq .State 2}} class="error"{{end}}{{end}}>{{.Status}}</strong>
+</div>{{end}}

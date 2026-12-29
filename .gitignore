@@ -1,0 +1,5 @@
+/.tmp/
+/.local/
+/dist/
+/office-v6
+*.exe
