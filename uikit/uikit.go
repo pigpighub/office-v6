@@ -11,6 +11,8 @@ import (
 	"net/url"
 	"strings"
 	"unicode"
+
+	"agi.local/office-v6/federation"
 )
 
 //go:embed web/*
@@ -25,11 +27,13 @@ func parseViews() *template.Template {
 	}
 	// The only data URL is the embedded OfficeOS mark. Caller input never enters it.
 	logo := template.URL("data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString(icon))
-	return template.Must(template.New("ui").Funcs(template.FuncMap{
+	t := template.Must(template.New("ui").Funcs(template.FuncMap{
 		"logo":    func() template.URL { return logo },
 		"local":   localPath,
 		"percent": func(n int) int { return min(100, max(0, n)) },
 	}).ParseFS(assets, "web/*.html", "web/*.css", "web/*.js"))
+	template.Must(federation.ParseCards(t))
+	return t
 }
 
 // Only root-relative paths are valid navigation and form targets.
@@ -222,6 +226,8 @@ func RenderStampBadge(w io.Writer, s StampBadge) error { return views.ExecuteTem
 // Station supplies the shared navigation, registry and management details.
 type Station struct {
 	Home, Partial bool
+	Nodes         *federation.Summary
+	Paused        bool
 	Registry      []Release
 	Domains       []Domain
 	Page          *Hosted

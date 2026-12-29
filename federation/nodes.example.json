@@ -1,0 +1,8 @@
+[
+  {"id":"2060", "name":"2060", "role":"compute", "public_key":""},
+  {"id":"4060", "name":"4060", "role":"compute", "public_key":""},
+  {"id":"oci-sg-arm", "name":"新加坡主力", "role":"main", "public_key":""},
+  {"id":"orangepi", "name":"香橙派", "role":"edge", "public_key":""},
+  {"id":"silicon-valley", "name":"硅谷备份", "role":"backup", "public_key":""},
+  {"id":"seoul", "name":"首尔备份", "role":"backup", "public_key":""}
+]

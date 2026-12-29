@@ -1,4 +1,5 @@
 {{define "station"}}
+{{with .Nodes}}{{template "federation" .}}{{end}}
 {{if .Partial}}<p class="error" role="alert">部分应用未通过校验或暂时无法读取。</p>{{end}}
 {{if .Home}}
 <div class="stations">

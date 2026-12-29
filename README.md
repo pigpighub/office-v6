@@ -1,6 +1,6 @@
 # OfficeOS v6
 
-`office-v6` 在同一个进程中提供首页、管理站、生产总站、注册接口、管理账本和文件服务。程序只监听 `127.0.0.1`，页面及样式已编译到可执行文件中。运行时无需安装 Go、数据库或 Web 服务器。
+`office-v6` 在同一个进程中提供首页、管理站、生产总站、节点总览、注册接口、管理账本和文件服务。程序只监听 `127.0.0.1`，页面及样式已编译到可执行文件中。运行时无需安装 Go、数据库或 Web 服务器。
 
 ## 启动服务
 
@@ -20,6 +20,37 @@ $pkg = "$PWD\.local\hello-aip.aip.tar.gz"
 ```
 
 访问 [首页](http://127.0.0.1:18609/)、[管理站](http://127.0.0.1:18609/admin) 或 [生产总站](http://127.0.0.1:18609/production)。按 Ctrl+C 关闭服务。使用 `-port 0` 时，程序将实际地址写入标准输出。指定 `-exit-on-eof` 后，关闭标准输入也会停止服务并清理缓存。
+
+## 查看节点状态
+
+在顶部导航栏选择[节点](http://127.0.0.1:18609/nodes)，查看 2060、4060、新加坡主力、香橙派、硅谷备份和首尔备份的角色、在线状态及最近心跳。页面每 15 秒刷新一次。选择**暂停自动刷新**可保留当前页面。
+
+1. 将 [节点配置示例](federation/nodes.example.json) 复制到根目录下的 `etc/nodes.json`。将每个节点的 32 字节 Ed25519 公钥按标准 Base64 编码后填入 `public_key`。节点 ID 和公钥均需唯一。4060 的角色为 `compute`。私钥由各节点保管。
+2. 使用以下命令启动服务。更新节点配置后，重启服务使配置生效。流量和槽位快照在每次查询时重新读取。
+
+```powershell
+& $bin serve -root $root -pub $pub -quota-file "$root\var\sg-outbound-quota.json"
+```
+
+| 参数 | 说明 |
+| --- | --- |
+| `-nodes` | 指定节点配置路径。未指定且 `etc/nodes.json` 不存在时，显示内置六节点和本地快照，拒绝所有心跳。显式指定的文件无法读取或配置无效时启动失败。 |
+| `-quota-file` | N32 新加坡公网出流量快照，默认读取 `OFFICE_SG_QUOTA_FILE` 指定的文件。按 `used_gb / limit_gb` 计算用量占比，10 TB 对应 10,240 GB。快照满 10 分钟或采样时间晚于当前时间时显示提示。与本机 `/api/v1/quota` 分开统计。 |
+| `-hostlock` | 指定后只读取该文件中的槽位数据。默认读取 4060 签名心跳中的 `hostlock.used` 和 `hostlock.max`。 |
+| `-max-slots` | 槽位快照只包含 `ActiveEstimate` 时使用的容量，默认为 6。 |
+| `-stale` | 心跳和槽位快照的过期时间，默认为 `90s`。自发送或接收心跳起达到该时长时，节点显示为灰色。 |
+
+### 上报心跳
+
+`POST /api/v1/federation/heartbeat` 接收不超过 8192 字节的 JSON 正文。使用节点私钥对原始正文字节签名，将标准 Base64 编码的签名写入请求头 `X-Federation-Signature`。可调用 [federation.Sign](federation/federation.go) 生成正文和签名。服务只监听本机回环地址，跨机传输需通过已有转发通道。
+
+正文包含 `node_id` 和 Unix 毫秒时间戳 `timestamp_ms`。同一节点的时间戳必须递增，与接收时间的偏差不得超过 30 秒。仅 4060 可上报槽位和直通网关就绪状态。每次心跳替换上次记录。重启后进程内的心跳记录清空，时间窗口内的旧签名可能再次生效。
+
+成功返回 204。节点未登记、签名无效、时间超出窗口或重复、乱序上报返回 401。正文格式或槽位数据无效返回 400，正文过大返回 413。
+
+### 查询节点汇总
+
+`GET /api/v1/federation/summary` 返回节点列表 `nodes`、离线或未上报的节点 ID 列表 `stale_nodes`、流量占比 `egress_percent`、已用槽位 `factory_slots_used` 和总槽位 `factory_slots_max`。缺少数据时对应数值为 `null`。过期数据保留最近一次采样值，并标记 `quota_stale` 或 `factory_stale`。`direct_gateway_ready` 仅表示在线的 4060 在最近一次心跳中报告网关已就绪。
 
 ## 检查运行环境
 
