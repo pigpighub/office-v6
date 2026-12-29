@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"agi.local/office-v6/bus"
+	"agi.local/office-v6/federation"
 	"agi.local/office-v6/fhs"
 	"agi.local/office-v6/gateway"
 )
@@ -72,7 +73,9 @@ func stressServer(t testing.TB) (stressClient, *os.Root, ed25519.PrivateKey) {
 	ln, err := listenLoopback(0)
 	requireOK(t, err)
 	t.Cleanup(func() { ln.Close() })
-	h, closeAll, err := assemble(root, catalog, bus.New(64), "http://"+ln.Addr().String(), 0)
+	engine, err := loadFederation(root, "", federation.Config{})
+	requireOK(t, err)
+	h, closeAll, err := assemble(root, catalog, bus.New(64), "http://"+ln.Addr().String(), 0, engine)
 	requireOK(t, err)
 	t.Cleanup(closeAll)
 	srv := &httptest.Server{Listener: ln, Config: &http.Server{Handler: h}}
