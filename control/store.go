@@ -217,6 +217,71 @@ func (s *Store) restore(data []byte) error {
 	return nil
 }
 
+func (s *ledger) snapshotBytes() ([]byte, error) {
+	snap := snapshot{Seq: s.seq, Size: s.size, Prefix: hex.EncodeToString(s.prefix.Sum(nil)), State: s.state}
+	raw, err := json.Marshal(snap)
+	if err != nil {
+		return nil, err
+	}
+	snap.Checksum = digest(raw)
+	return json.Marshal(snap)
+}
+
+// VerifyLedger replays the log without opening a writer or trusting cached state.
+// Read the snapshot first so a concurrent append cannot make it newer than the log.
+func VerifyLedger(dir *os.Root) (uint64, error) {
+	for _, name := range []string{"events.jsonl", "snapshot.json"} {
+		st, err := dir.Lstat(name)
+		if name == "snapshot.json" && errors.Is(err, os.ErrNotExist) {
+			continue
+		}
+		if err != nil {
+			return 0, err
+		}
+		if !st.Mode().IsRegular() {
+			return 0, fmt.Errorf("%s 不是普通文件", name)
+		}
+	}
+	data, err := dir.ReadFile("snapshot.json")
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return 0, err
+	}
+	hasSnapshot := err == nil
+	f, err := dir.Open("events.jsonl")
+	if err != nil {
+		return 0, err
+	}
+	defer f.Close()
+	st, err := f.Stat()
+	if err != nil {
+		return 0, err
+	}
+	l := emptyLedger()
+	log := io.LimitReader(f, st.Size())
+	if hasSnapshot {
+		var header struct {
+			Size int64 `json:"bytes"`
+		}
+		if json.Unmarshal(data, &header) != nil || header.Size < 0 || header.Size > st.Size() {
+			return 0, errors.New("快照无效或账本不完整")
+		}
+		if err := l.replay(io.LimitReader(log, header.Size)); err != nil {
+			return 0, err
+		}
+		want, err := l.snapshotBytes()
+		if err != nil || !bytes.Equal(data, want) {
+			return 0, errors.New("快照与账本重放结果不一致")
+		}
+	}
+	if err := l.replay(log); err != nil {
+		return 0, err
+	}
+	if l.size != st.Size() {
+		return 0, io.ErrUnexpectedEOF
+	}
+	return l.seq, nil
+}
+
 // Snapshot writes a complete checkpoint without truncating the event log.
 func (s *Store) Snapshot() error {
 	s.mu.Lock()
@@ -224,13 +289,7 @@ func (s *Store) Snapshot() error {
 	if s.failed != nil {
 		return s.failed
 	}
-	snap := snapshot{Seq: s.seq, Size: s.size, Prefix: hex.EncodeToString(s.prefix.Sum(nil)), State: s.state}
-	raw, err := json.Marshal(snap)
-	if err != nil {
-		return err
-	}
-	snap.Checksum = digest(raw)
-	raw, err = json.Marshal(snap)
+	raw, err := s.snapshotBytes()
 	if err != nil {
 		return err
 	}

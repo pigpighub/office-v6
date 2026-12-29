@@ -24,6 +24,9 @@ import (
 
 func main() {
 	if err := run(os.Args[1:], os.Stdout); err != nil {
+		if errors.Is(err, errDoctorFailed) {
+			os.Exit(1)
+		}
 		log.Fatal(err)
 	}
 }
@@ -32,6 +35,8 @@ func run(args []string, out io.Writer) error {
 	op := "serve"
 	if len(args) > 0 && !strings.HasPrefix(args[0], "-") {
 		switch args[0] {
+		case "doctor":
+			return doctor(args[1:], out)
 		case "stage", "serve", "ticket":
 			op, args = args[0], args[1:]
 		default:

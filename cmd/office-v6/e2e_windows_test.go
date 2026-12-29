@@ -67,8 +67,8 @@ func TestN20(t *testing.T) {
 		return out
 	}
 	runCLI("-init")
-	report := runCLI("migrate", "-manifest", source)
-	check(bytes.Equal(report, read("../../N03-report.json")), "N03 report mismatch")
+	migration := runCLI("migrate", "-manifest", source)
+	check(bytes.Equal(migration, read("../../N03-report.json")), "N03 report mismatch")
 	dir := filepath.Join(root, "var", "lib", "control")
 	if err := cmd("migrate", "-manifest", source).Run(); err == nil {
 		t.Fatal("overwrote ledger")
@@ -235,4 +235,68 @@ func TestN20(t *testing.T) {
 	check(u.Limit == 10_000_000_000_000 && u.Used == int64(2*len(first.body)+len(data)), "quota accounting")
 	check(bytes.Contains(get("/admin"), []byte(fmt.Sprintf("%d B / 10 TB", u.Used))), "usage display")
 	t.Logf("HMAC X-Office-Path=origin,direct used=%d limit=%d card=10 TB", u.Used, u.Limit)
+	if host := os.Getenv("N34_SSH"); host != "" {
+		// The installer only accepts loopback HTTP or HTTPS. Keep both listeners
+		// on loopback and pass the one-use test credential on standard input.
+		addr := strings.TrimPrefix(base, "http://")
+		installer := func(action, want string) {
+			t.Helper()
+			remote := "cd /srv/office/workspaces/agi-factory/debugkit-v072 && " +
+				"read -r AIP_PORTAL_TOKEN && export AIP_PORTAL_TOKEN && " +
+				"exec go run ./cmd/aip-installer " + action + " --portal-url " + base +
+				" --pub ../keys/factory.pub ../deliveries/v0.6.0/release/hello-aip.aip.tar.gz"
+			c := exec.CommandContext(ctx, "ssh", "-T", "-o", "BatchMode=yes", "-o", "ExitOnForwardFailure=yes",
+				"-R", addr+":"+addr, "--", host, remote)
+			c.SysProcAttr = srv.SysProcAttr
+			c.Stdin = strings.NewReader(token + "\n")
+			output, err := c.CombinedOutput()
+			if err != nil || !strings.Contains(string(output), action+": HTTP "+want) {
+				t.Fatalf("installer %s: %v %s", action, err, output)
+			}
+			t.Logf("%s %s %s", host, addr, bytes.TrimSpace(output))
+		}
+		quotaPath := filepath.Join(root, "var", "quota.json")
+		must(os.WriteFile(quotaPath, get("/api/v1/quota"), 0600))
+		verify := func(count int) {
+			t.Helper()
+			var list gateway.List
+			must(json.Unmarshal(get("/api/v1/production/mounts"), &list))
+			check(!list.Partial && len(list.Items) == count, "installer mount count")
+			if count > 0 {
+				check(list.Items[0].ID == reg.ID && list.Items[0].Digest == reg.Digest, "installer stamp")
+			}
+			data := runCLI("doctor", "--pub", pub, "--quota-file", quotaPath, "--json")
+			var result report
+			must(json.Unmarshal(data, &result))
+			check(result.Status == pass, "doctor result")
+			mounted := 0
+			for _, row := range result.Checks {
+				if strings.HasPrefix(row.Name, "aip/") {
+					check(row.Name == "aip/"+reg.ID && row.StampSHA256 == reg.Digest, "doctor stamp")
+					mounted++
+				}
+			}
+			check(mounted == count, "doctor mount count")
+			t.Logf("mounts=%d partial=false doctor exit=0 %s", count, data)
+		}
+		installer("register", "200")
+		verify(1)
+		// Only change the staged proof in this run's root. Never edit the archive.
+		stampPath := filepath.Join(root, "sys", "proofs", reg.ID, reg.Digest, "factory-stamp.json")
+		stamp := read(stampPath)
+		damaged := bytes.Replace(stamp, []byte("debugkit"), []byte("Debugkit"), 1)
+		check(!bytes.Equal(damaged, stamp), "stamp mutation")
+		must(os.WriteFile(stampPath, damaged, 0600))
+		failed := cmd("doctor", "--pub", pub, "--quota-file", quotaPath, "--json")
+		data, err := failed.Output()
+		must(os.WriteFile(stampPath, stamp, 0600))
+		check(err != nil && failed.ProcessState.ExitCode() == 1, "damaged stamp exit")
+		var result report
+		must(json.Unmarshal(data, &result))
+		check(result.Status == fail && bytes.Contains(data, []byte("aip/"+reg.ID)), "damaged stamp result")
+		t.Logf("damaged stamp exit=1 %s", data)
+		verify(1)
+		installer("unregister", "204")
+		verify(0)
+	}
 }

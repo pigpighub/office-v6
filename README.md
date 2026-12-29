@@ -21,6 +21,27 @@ $pkg = "$PWD\.local\hello-aip.aip.tar.gz"
 
 访问 [首页](http://127.0.0.1:18609/)、[管理站](http://127.0.0.1:18609/admin) 或 [生产总站](http://127.0.0.1:18609/production)。按 Ctrl+C 关闭服务。使用 `-port 0` 时，程序将实际地址写入标准输出。指定 `-exit-on-eof` 后，关闭标准输入也会停止服务并清理缓存。
 
+## 检查运行环境
+
+使用运行服务的账号执行 `doctor`。您可以在服务运行期间检查根目录。命令不启动服务，不申请账本写锁，也不创建或修复文件。仅执行 `-init` 后，首次启动服务前，缓存目录和管理账本可能还不存在。此时对应检查项返回 `FAIL`。
+
+```powershell
+& $bin doctor --root $root --pub $pub --quota-file "$root\var\sg-outbound-quota.json"
+& $bin doctor --root $root --pub $pub --json
+$LASTEXITCODE
+```
+
+`--quota-file` 默认为 `OFFICE_SG_QUOTA_FILE` 指定的路径。默认输出表格。指定 `--json` 后，标准输出包含总体状态 `status` 和检查结果数组 `checks`。每项包含 `name`、`status` 和 `detail`。通过验证的 AIP 还包含 `stamp_sha256`。任一项为 `FAIL` 时退出码为 1。全部通过或仅有 `WARN` 时退出码为 0。
+
+| 检查项 | 检查内容 |
+| --- | --- |
+| `root`、`fhs/<目录名>` | 检查根目录下是否有其他文件或目录，逐个检查七个目录的读取、写入和访问权限。 |
+| `pub` | 读取 32 字节的 Ed25519 原始公钥并显示 SHA-256。请与工厂公钥摘要核对。 |
+| `cache` | 检查 `var/cache` 权限，统计磁盘文件大小。超过 5 GiB，或剩余空间不足以写满 5 GiB 时返回 `WARN`。不统计进程内存。 |
+| `quota` | 读取 10 TB 流量快照中的 `used_gb` 或 `/api/v1/quota` 返回的 `Used`。检查文件修改时间和快照中的 `updated_at`（如有）。时间早于当前时间 15 分钟以上、快于当前时间 5 分钟以上或文件缺失时返回 `WARN`。无法解析或用量无效时返回 `FAIL`。 |
+| `ledger` | 从头重放 `var/lib/control/events.jsonl`，检查序号、摘要和事件。存在 `snapshot.json` 时，按快照记录的字节数重放并核对快照，再检查后续事件。 |
+| `aips`、`aip/<app_id>` | 复验本机安装记录和跨机注册记录的钢印签名、摘要和包内文件。清单不完整或验证失败时返回 `FAIL`。注销后保留的验证材料不计入挂牌数量。 |
+
 ## 迁移 v5 数据
 
 `migrate-check` 只读取清单。`migrate` 校验清单，在 `var/lib` 下写入临时目录，逐文件回读并重放账本。校验通过后，将整个目录重命名为 `control`。目标目录已存在时拒绝导入，原文件保持不变。
@@ -82,6 +103,17 @@ go vet ./...
 go test -race -count=1 ./...
 go test -count=1 -v -run '^TestN20$' ./cmd/office-v6
 ```
+
+### 使用 4060 上的安装器注册和注销应用
+
+在 Windows 上设置上述四个环境变量后，指定 4060 的 SSH 别名。测试使用 SSH 回环转发连接本次启动的 v6 进程。4060 使用 `/srv/office/workspaces/agi-factory/debugkit-v072` 中的 `go run ./cmd/aip-installer`、同一工厂的 `keys/factory.pub` 和 `deliveries/v0.6.0/release/hello-aip.aip.tar.gz`。未设置 `N34_SSH` 时不运行跨机步骤。
+
+```powershell
+$env:N34_SSH = '4060'
+go test -race -count=1 -v -run '^TestN20$' ./cmd/office-v6
+```
+
+注册返回 200，注销返回 204。测试对比挂牌接口和 `doctor --json` 的应用数量和钢印摘要。测试只改动本次 `stage` 生成的钢印文件中的一个字节，确认退出码为 1 后恢复文件并重新验证。原包保持不变。
 
 ## 源码版本
 

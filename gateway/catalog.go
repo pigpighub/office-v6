@@ -180,6 +180,18 @@ func (c *Catalog) check(id string, rec record) (App, error) {
 type List struct {
 	Items   []App `json:"items"`
 	Partial bool  `json:"partial"`
+	// Issues are local diagnostics only. Keep them out of HTTP responses.
+	Issues []Issue `json:"-"`
+}
+
+type Issue struct {
+	ID  string
+	Err error
+}
+
+func (l *List) reject(id string, err error) {
+	l.Partial = true
+	l.Issues = append(l.Issues, Issue{id, err})
 }
 
 // List distinguishes a clean empty installation from unreadable records.
@@ -189,11 +201,13 @@ func (c *Catalog) localList() (List, error) {
 	if err != nil {
 		return result, err
 	}
-	result.Partial = c.hasOrphans(records)
+	if c.hasOrphans(records) {
+		result.reject("", errors.New("本机安装目录与登记记录不一致或无法读取"))
+	}
 	for _, id := range slices.Sorted(maps.Keys(records)) {
 		a, err := c.check(id, records[id])
 		if err != nil {
-			result.Partial = true
+			result.reject(id, err)
 			continue
 		}
 		result.Items = append(result.Items, a)

@@ -51,17 +51,17 @@ func (c *Catalog) List() (List, error) {
 	for _, f := range files {
 		id, ok := strings.CutSuffix(f.Name(), ".sha256")
 		if !ok || seen[id] {
-			l.Partial = true
+			l.reject(f.Name(), errors.New("注册文件名无效或重复挂牌"))
 			continue
 		}
 		hash, err := c.registered(id)
 		if err != nil {
-			l.Partial = true
+			l.reject(id, err)
 			continue
 		}
 		a, _, err := c.proof(id, hash)
 		if err != nil {
-			l.Partial = true
+			l.reject(id, err)
 			continue
 		}
 		l.Items = append(l.Items, a)

@@ -12,7 +12,8 @@ import (
 	"agi.local/office-v6/fhs"
 )
 
-const usage = `office-v6 migrate --root ROOT --manifest <path>
+const usage = `office-v6 doctor --root ROOT --pub FILE [--quota-file FILE] [--json]
+office-v6 migrate --root ROOT --manifest <path>
 office-v6 migrate-check --manifest <path>
 office-v6 <command> --root ROOT [options]
 
