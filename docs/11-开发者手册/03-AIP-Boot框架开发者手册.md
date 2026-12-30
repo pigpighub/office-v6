@@ -1,10 +1,18 @@
 # AIP-Boot框架开发者手册
 
-AIP Boot 使用与 Spring Boot 类似的装配方式。应用声明流程并提供执行器，框架读取配置、注册组件、编译运行图并安装到 DebugKit。导入路径为 `agi.local/debugkit/aipboot`。下文对应 `debugkit-wt-aipboot/aipboot`  的 AIP Boot v0.4 源码（提交 c987ea7）。
+AIP Boot 使用与 Spring Boot 类似的装配方式。应用声明流程并提供执行器，框架读取配置、注册组件、编译运行图并安装到 DebugKit。导入路径为 `agi.local/debugkit/aipboot`。下文对应 `debugkit-wt-aipboot/aipboot` 的 AIP Boot v0.5 源码（提交 `36699ee`）。
 
 ## 在 4060 上远程开发和测试
 
 从 2060 的 Windows 终端通过 SSH 登录 4060。所有 Linux 编译和测试均在 4060 的 Ubuntu 环境中执行，禁止使用 2060 WSL。下文的 Linux 命令均在远程终端中执行。
+
+## 设置应用目录和临时目录
+
+从 [开发站总览](00-README-开发站总览.md)选择手册。首次创建应用时，请参阅[快速上手](04-快速上手-5分钟搭建第一个AIP.md)。
+
+从 v0.5 开始，`Open` 在加载配置前将应用目录转换为绝对路径。即使使用 `Open(".", runner, opts)`，执行器切换到工作目录后仍可通过绝对路径访问工位。
+
+当 `os.TempDir()` 返回的路径长度超过 40 字节或为相对路径时，`ExecAgentRunner` 为本次子进程创建 `/tmp/aip-*`，将子进程的 `TMPDIR` 设置为该目录，调用结束后清理。这样可为 Linux 套接字文件名预留空间。使用脚本读取订单时，请通过参数传入订单路径，避免依赖子进程继承原始 `TMPDIR`。
 
 ## 排查运行失败问题
 
@@ -30,7 +38,7 @@ demo-aip/
   go.mod
 ```
 
-`station` 相对于应用根目录。每个工位必须有普通文件 `AGENTS.md`。执行器从 `AgentRequest.AgentsMD` 读取指令，从 `Skills` 取得 `skills/*` 匹配的路径。框架生成临时工作目录和 `task.md`。在执行期间将报告写入 `ReportPath`，返回前完成文件操作。
+入口文件中的 `station` 相对于应用根目录。每个工位必须有普通文件 `AGENTS.md`。执行器从 `AgentRequest.AgentsMD` 读取指令，从 `Skills` 取得 `skills/*` 匹配的路径。框架生成临时工作目录和 `task.md`。在执行期间将报告写入 `ReportPath`，返回前完成文件操作。
 
 ## 从主流程调用子流程
 
@@ -103,7 +111,7 @@ stages:
     report: acceptance.md
 ```
 
-`LoadSpec` 相对于当前配置文件解析 `use`。例如，在 `workflows/parallel-build.yaml` 中继续调用同目录的子函数时，填写 `use: prepare.yaml`，并在该目录创建包含 `id`、`entry` 和 `stages` 的 prepare.yaml。各层的 `station` 均相对于应用根目录。
+`LoadSpec` 相对于当前配置文件解析 `use`。例如，在 `workflows/parallel-build.yaml` 中继续调用同目录的子函数时，填写 `use: prepare.yaml`，并在该目录创建包含 `id`、`entry` 和 `stages` 的 prepare.yaml。例如，子文件声明 `station: stations/worker` 时，优先使用 `workflows/stations/worker`。该路径不存在时，回退到入口目录下的 `stations/worker`。如果前者存在但缺少 `AGENTS.md`，配置校验失败。
 
 - 使用相对路径。省略 `mode` 或设置为 `subgraph`。同一阶段不能同时配置 `station`、`branches` 或内联 `subgraph`。
 - 加载器递归解析子文件、内联子流程和分支，将引用展开为 `subgraph`，再由 `build` 递归编译。
@@ -151,6 +159,8 @@ app, err := aipboot.Open(".", runner, aipboot.Options{
 
 框架按执行实例和输出端口关联报告和产物。即使并行工位输出的报告内容相同，下游也只接收当前输入对应的文件。驳回的草稿不进入正式归档，也不发布为正式报告。
 
+从 v0.5 开始，框架按图 ID 和阶段 ID 组成的工位键整批替换归档。返工时，作者可读取上一版文件。重新交付后，下游的 `AgentRequest.Artifacts` 只包含该工位本轮的文件。即使本轮 `fanout` 分支减少，已取消分支的旧文件也不会传给下游。旧稿留在磁盘上备查。下游应使用上游文件清单，避免扫描整个归档目录。
+
 根目录中的 `.git` 为文件时，框架跳过该文件并继续遍历同级文件。对于需要归档的报告，框架检查归档清单是否包含指定的报告路径。报告缺失时，框架删除本次不完整的归档并返回错误。
 
 ### 配置报告路径
@@ -189,11 +199,11 @@ Agent 和命令行 Judge 统一使用 `ProcessCommand`，设置 `WaitDelay = 3 *
 
 ## 使用 aipboot 命令行工具
 
-以下命令适用于 4060 上的 Ubuntu。使用 DebugKit 提交 `c987ea7` 和同级目录中的 office-contract。在 DebugKit 根目录执行 `go build -o /tmp/aipboot ./cmd/aipboot`，再执行 `export PATH="/tmp:$PATH"`。
+以下命令适用于 4060 上的 Ubuntu。使用 DebugKit 提交 `36699ee` 和同级目录中的 office-contract。在 DebugKit 根目录执行 `go build -o /tmp/aipboot ./cmd/aipboot`，再执行 `export PATH="/tmp:$PATH"`。
 
 ### 检查配置并导出图谱
 
-`aipboot check <aip-dir>` 和 `aipboot graph <aip-dir>` 只接收包含 aip.yaml 的目录。两个命令都读取并编译配置。检查结果包括所有图的节点总数和子图数。导出命令将完整的 DebugKit 图写入标准输出。
+`aipboot check <aip-dir>` 和 `aipboot graph <aip-dir>` 只接收包含 aip.yaml 的目录。v0.5 的 `check` 和 `graph` 通过 `aipboot.Check` 与 `run` 共用配置加载、编译和运行图安装逻辑。三条命令均检查跨文件循环引用和阶段路由循环，只有 `run` 执行任务。检查结果包括所有图的节点总数和子图数。导出命令将完整的 DebugKit 图写入标准输出。
 
 ```bash
 aipboot check aipboot/examples/agent-maker
@@ -255,3 +265,62 @@ report=/tmp/demo/out/report-3061122661/a.md
 report=/tmp/demo/out/report-398164780/b.md
 result=/tmp/demo/out/result-1749500181.md
 ```
+
+## 在 4060 上使用 agent-maker 创建 Agent
+
+4060 使用 AIP Boot v0.5 创建“技术文档一致性审查 Agent”，耗时 10 分 8 秒。独立质检首次打回，作者修订后通过复核和出厂抽查。
+
+### 准备订单和执行器
+
+在提交 `36699ee` 的 DebugKit 根目录执行以下命令。请先配置可调用的 `doubao` CLI，并确认当前账号可使用 `station.sh` 指定的模型。示例自带的 `order.md` 要求对照 CLI 手册和配置参考中的默认值、单位和版本，提供冲突和证据不足两类示例。
+
+```bash
+export AIPBOOT=/tmp/aipboot-v0.5
+go build -o "$AIPBOOT" ./cmd/aipboot
+maker=aipboot/examples/agent-maker
+"$AIPBOOT" check "$maker"
+"$AIPBOOT" graph "$maker" > agent-maker.json
+out=$(mktemp -d /tmp/maker.XXXXXXXX)
+bash "$maker/run.sh" "$maker/order.md" "$out/run"
+```
+
+`run.sh` 的第一个参数为订单文件，第二个参数为尚未创建的运行目录。脚本复制订单并调用 `aipboot run`。每个工位通过 `station.sh` 从标准输入读取工位指令和任务，将结果写入指定的报告路径。
+
+### 配置质检和返工
+
+示例的 `aip.yaml` 如下。
+
+```yaml
+id: agent-maker
+entry: author
+stages:
+  - id: author
+    station: stations/author
+    report: agent.md
+    keep_artifacts: true
+    next: qa
+  - id: qa
+    station: stations/qa
+    report: qa.json
+    on_pass: spot-check
+    on_rework: author
+    max_rework: 2
+  - id: spot-check
+    station: stations/spot-check
+    report: release.md
+    keep_artifacts: true
+```
+
+1. `author` 在 `AGENTS.md` 中引用 `skills/doc-check/SKILL.md`，将主文全文写入 `agent.md`。初稿只包含作者自选的示例。
+2. `qa` 独立设计跨版本、单位不同的边界样本，在 `qa.json` 中设置 `pass: false`，通过 `reason` 给出样本和修改位置，通过 `draft` 传回两份文件的全文。`on_rework` 将任务退回 `author`。
+3. `author` 在技能文件中补充样本、单位换算过程和结论，重新提交两份文件。`qa` 复算一致后写入布尔值 `true`（`pass` 字段）。`on_pass` 将任务转到 `spot-check`。
+4. `spot-check` 根据通过质检的 `draft` 还原两份文件，检查跨版本默认值是否引发误报，将样本、步骤和结论写入 `release.md`。缺件或出现误报时，抽查工位以非零状态退出。
+
+### 查看交付文件
+
+```bash
+find "$out/run/artifacts/spot-check" -type f
+cat "$out/run"/result-*.md
+```
+
+从 `spot-check` 归档中取得 `AGENTS.md` 和 `skills/doc-check/SKILL.md`，保留相对目录结构。对照 `release.md` 核对样本与换算结论。编写工位指令时，请参阅[提示词架构与编写方法论](05-提示词架构与编写方法论.md)。
