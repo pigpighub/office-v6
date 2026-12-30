@@ -1,0 +1,26 @@
+*{box-sizing:border-box}
+body{margin:0;color:#152638;font:16px/1.7 system-ui,sans-serif}
+header,nav{display:flex;align-items:center;justify-content:space-between;gap:3vw}
+header{padding:18px 6%;border-bottom:1px solid #e1e8eb}
+strong{font-size:22px;letter-spacing:-1px}
+a{color:inherit;text-decoration:none}
+a:hover,[aria-current],small,article a,.active{color:#00796a}
+main{width:min(1100px,90%);margin:36px auto}
+section{padding:4%;border-radius:20px;background:radial-gradient(circle at 85% 100%,transparent 19%,#a6e4d6 19.2%,transparent 19.4%,transparent 25%,#a6e4d6 25.2%,transparent 25.4%),linear-gradient(100deg,#f3f9fa,#d5f7ec)}
+small{font-weight:700;letter-spacing:1px}
+h1{font-size:clamp(30px,4vw,48px);margin:8px 0;letter-spacing:-1px}
+p{color:#526676;margin:4px 0}
+.button{display:inline-block;margin-top:20px;background:#006d60;color:white!important;padding:10px 20px;border-radius:8px}
+h2{margin-top:36px}
+#cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:16px}
+#cards a,.reader{border:1px solid #dde6ea;border-radius:14px;padding:22px}
+#cards a:before{content:'↗';float:right;color:#008678}
+#cards a:hover{border-color:#008678}
+.reader{display:grid;grid-template-columns:23% 1fr;gap:24px}
+button{display:block;background:white;border:none;padding:10px;text-align:left;cursor:pointer;font:inherit}
+.active,pre{background:#eff8f6;border-radius:6px}
+article,aside{overflow-wrap:anywhere;min-width:0}
+article{overflow:auto;max-height:75vh}
+pre{padding:16px;overflow:auto}
+td,th{border:1px solid #ddd;padding:6px}
+@media(max-width:650px){header{flex-wrap:wrap}nav{order:3;width:100%}.reader{display:block}section{padding:24px}}

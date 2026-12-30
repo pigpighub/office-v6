@@ -1,5 +1,7 @@
 # OfficeOS 文档总览与合作者快速复现指南
 
+[开发站 · OfficeOS SDK 与 AIP Boot 开发者手册 v1.0](11-开发者手册/00-README-开发站总览.md)
+
 欢迎查阅 **OfficeOS** 完整公开文档库。本目录收录了 OfficeOS 从顶层 AGI 总体战略、四层系统架构、AIOS-FHS v1 单根规范、产品设计书、系统三书、交互架构画板，到多 Agent 秘书处治理工作手册的全部一手材料。
 
 ---
