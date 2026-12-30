@@ -43,7 +43,59 @@ stages:
           report: b.md
 ```
 
-设计书将 `aip.yaml` 视为主函数，`workflows/dev.yaml` 等文件视为子函数，由父阶段通过 `use` 引用。当前 `spec.go` 的 `StageSpec` 只有内联 `Subgraph *PipelineSpec` 用于嵌套，解码器拒绝未知字段。将子文件的流程正文缩进放入 `subgraph` 下，可在子流程中继续嵌套。每层使用自己的入口和阶段 ID。工位路径始终从应用根目录解析。`compile.go` 的 `childSpec` 提取子流程，`build` 递归编译。配置文件只使用缩进映射、列表和标量。
+### 使用 use 引用子函数
+
+以下配置来自 `examples/factory-v2/aip.yaml`。主流程先执行 build，再执行 gate。
+
+```yaml
+id: factory-v2
+entry: build
+stages:
+  - id: build
+    use: workflows/parallel-build.yaml
+    next: gate
+  - id: gate
+    use: workflows/qa-gate.yaml
+```
+
+将以下内容保存到 `workflows/parallel-build.yaml`。foreman 输出任务列表，worker 为每项任务分别生成报告。
+
+```yaml
+id: parallel-build
+entry: foreman
+stages:
+  - id: foreman
+    station: stations/foreman
+    lifecycle: report_signoff
+    report: tasks.json
+    next: worker
+  - id: worker
+    mode: fanout
+    station: stations/worker
+    report: product.md
+```
+
+将以下内容保存到 `workflows/qa-gate.yaml`。
+
+```yaml
+id: qa-gate
+entry: check
+stages:
+  - id: check
+    station: stations/check
+    lifecycle: direct
+    next: qa
+  - id: qa
+    station: stations/qa
+    lifecycle: report_signoff
+    report: acceptance.md
+```
+
+`LoadSpec` 相对于当前配置文件解析 `use`。例如，在 `workflows/parallel-build.yaml` 中继续调用同目录的子函数时，填写 `use: prepare.yaml`，并在该目录创建包含 `id`、`entry` 和 `stages` 的 prepare.yaml。各层的 `station` 均相对于应用根目录。
+
+- 使用相对路径。省略 `mode` 或设置为 `subgraph`。同一阶段不能同时配置 `station`、`branches` 或内联 `subgraph`。
+- 加载器递归解析子文件、内联子流程和分支，将引用展开为 `subgraph`，再由 `build` 递归编译。
+- 加载器解析符号链接后检查当前调用链。直接引用自身或通过其他文件回到当前链中的文件时，加载失败并返回 `use cycle` 和调用路径。不同分支可复用同一文件。
 
 ## 配置阶段路由
 
@@ -76,6 +128,22 @@ app, err := aipboot.Open(".", runner, aipboot.Options{
 ```
 
 `MaxRetries` 为零时允许两次重写。空报告会触发补写，审查失败时执行器从 `ExtraPrompt` 取得修改意见。阶段内部重写次数和流程的 `max_rework` 分别计数。
+
+## 使用 ExecAgentRunner 调用命令行工具
+
+将 `aipboot.ExecAgentRunner{}` 作为 `aipboot.Open` 的第二个参数。默认命令为 `codex exec --skip-git-repo-check --sandbox workspace-write -`。运行前安装并登录 Codex CLI。
+
+执行器在 `WorkDir` 下创建 `.aipboot/station-input.md`，依次写入工位路径和 AGENTS.md 正文、skills 目录和技能路径列表、任务路径和正文、ReportPath、ForkFrom 和 ExtraPrompt。命令在该工作目录运行，标准输入接收相同内容。命令须将结果写入指定的报告文件。
+
+自定义命令时，将程序名和各参数分别写入 `Command`。例如，以下命令将上下文复制到报告文件，适用于检查文件传递。
+
+```go
+runner := aipboot.ExecAgentRunner{Command: []string{"cp", "{input}", "{report}"}}
+```
+
+参数中的 `{input}`、`{task}`、`{report}`、`{station}` 和 `{skills}` 分别替换为上下文文件、任务文件、报告文件、工位目录和技能目录的路径。程序名不参与替换。
+
+当 `req.Timeout > 0` 时，执行器为本次调用设置超时。父上下文取消或超时后，Linux 使用 SIGKILL 终止命令所在的进程组，其他平台使用 Go 默认的命令取消行为。执行器返回上下文错误。
 
 ## 运行零 Token 测试
 
