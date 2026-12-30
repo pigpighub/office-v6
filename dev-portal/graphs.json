@@ -16,7 +16,7 @@
             "Outputs": [
               "out"
             ],
-            "Config": "6c499b5ed0b447ba4b11d76f6e61bb24783ea302bb8dc1d5d919df8cd151506b",
+            "Config": "98ec82a58a2c822b5871d3c99cfbc9801804969f421dc51345ac97c231a8eac4",
             "Grants": null,
             "Mounts": null,
             "Join": "",
@@ -49,7 +49,7 @@
               "out",
               "rework"
             ],
-            "Config": "ec43239c30d13b9f499a3bfb78862063b0dab5c1dae696749808abb80199334a",
+            "Config": "da30fb9853bda0fca54ead80917b76cff9108368381260d2a365a26fd00a2df3",
             "Grants": null,
             "Mounts": null,
             "Join": "",
@@ -65,7 +65,7 @@
             "Outputs": [
               "out"
             ],
-            "Config": "19776b427960da32abc011f5654a245430f103f1ae4dafd667fc32418de36910",
+            "Config": "0e1aa7e32bfa39e8503017e14ff5da000eef48985298cca8b04022612ee1b203",
             "Grants": null,
             "Mounts": null,
             "Join": "",
@@ -176,9 +176,9 @@
             "Sources": null
           },
           {
-            "ID": "$trip.check",
-            "Kind": "go",
-            "Target": "aipboot@1",
+            "ID": "gate",
+            "Kind": "graph",
+            "Target": "main.1",
             "Inputs": [
               "in"
             ],
@@ -186,56 +186,6 @@
               "out"
             ],
             "Config": "",
-            "Grants": null,
-            "Mounts": null,
-            "Join": "",
-            "Sources": null
-          },
-          {
-            "ID": "check",
-            "Kind": "go",
-            "Target": "aipboot@1",
-            "Inputs": [
-              "in"
-            ],
-            "Outputs": [
-              "out",
-              "rework"
-            ],
-            "Config": "eb8220da8f2b9ee1138dbc09ba9c8e98871c98d758d71c566f6b4ad4e0dda717",
-            "Grants": null,
-            "Mounts": null,
-            "Join": "",
-            "Sources": null
-          },
-          {
-            "ID": "$trip.qa",
-            "Kind": "go",
-            "Target": "aipboot@1",
-            "Inputs": [
-              "in"
-            ],
-            "Outputs": [
-              "out"
-            ],
-            "Config": "",
-            "Grants": null,
-            "Mounts": null,
-            "Join": "",
-            "Sources": null
-          },
-          {
-            "ID": "qa",
-            "Kind": "go",
-            "Target": "aipboot@1",
-            "Inputs": [
-              "in"
-            ],
-            "Outputs": [
-              "out",
-              "rework"
-            ],
-            "Config": "a64e29541da59b4ac46980fa83c1282ee13927e68566d906f267bd6c6c463699",
             "Grants": null,
             "Mounts": null,
             "Join": "",
@@ -250,66 +200,13 @@
               "Port": "out"
             },
             "To": {
-              "Node": "check",
+              "Node": "gate",
               "Port": "in"
             },
             "Loop": ""
-          },
-          {
-            "ID": "e1",
-            "From": {
-              "Node": "check",
-              "Port": "out"
-            },
-            "To": {
-              "Node": "qa",
-              "Port": "in"
-            },
-            "Loop": ""
-          },
-          {
-            "ID": "e2",
-            "From": {
-              "Node": "check",
-              "Port": "rework"
-            },
-            "To": {
-              "Node": "build",
-              "Port": "in"
-            },
-            "Loop": "check"
-          },
-          {
-            "ID": "e3",
-            "From": {
-              "Node": "qa",
-              "Port": "rework"
-            },
-            "To": {
-              "Node": "build",
-              "Port": "in"
-            },
-            "Loop": "qa"
           }
         ],
-        "Loops": [
-          {
-            "ID": "check",
-            "Limit": 2,
-            "Trip": {
-              "Node": "$trip.check",
-              "Port": "in"
-            }
-          },
-          {
-            "ID": "qa",
-            "Limit": 2,
-            "Trip": {
-              "Node": "$trip.qa",
-              "Port": "in"
-            }
-          }
-        ]
+        "Loops": null
       },
       "main.0": {
         "ID": "main.0",
@@ -340,7 +237,7 @@
             "Outputs": [
               "out"
             ],
-            "Config": "b84b0404d0e89b6e8fafc131739e1c1753a59aa57804ad3e64a3755a8f48708e",
+            "Config": "cbdc3d5408989cf60034d824f1eab3c1f18bebadcea2eb6169b2ad2e04ebb500",
             "Grants": null,
             "Mounts": null,
             "Join": "",
@@ -362,6 +259,58 @@
           }
         ],
         "Loops": null
+      },
+      "main.1": {
+        "ID": "main.1",
+        "Nodes": [
+          {
+            "ID": "check",
+            "Kind": "go",
+            "Target": "aipboot@1",
+            "Inputs": [
+              "in"
+            ],
+            "Outputs": [
+              "out"
+            ],
+            "Config": "99db4e62d76fadd6e8b21a91fb8aaaef70e20dfcb750bd815ff419a471bcae29",
+            "Grants": null,
+            "Mounts": null,
+            "Join": "",
+            "Sources": null
+          },
+          {
+            "ID": "qa",
+            "Kind": "go",
+            "Target": "aipboot@1",
+            "Inputs": [
+              "in"
+            ],
+            "Outputs": [
+              "out"
+            ],
+            "Config": "d99887b089126c47a4bf7f7b734e5dd8ba54deb96a879f5b9e4ff845c90eeee2",
+            "Grants": null,
+            "Mounts": null,
+            "Join": "",
+            "Sources": null
+          }
+        ],
+        "Edges": [
+          {
+            "ID": "e0",
+            "From": {
+              "Node": "check",
+              "Port": "out"
+            },
+            "To": {
+              "Node": "qa",
+              "Port": "in"
+            },
+            "Loop": ""
+          }
+        ],
+        "Loops": null
       }
     },
     "Bindings": {
@@ -377,17 +326,7 @@
         "Outputs": {
           "out": [
             {
-              "Node": "qa",
-              "Port": "out"
-            }
-          ],
-          "trip": [
-            {
-              "Node": "$trip.check",
-              "Port": "out"
-            },
-            {
-              "Node": "$trip.qa",
+              "Node": "gate",
               "Port": "out"
             }
           ]
@@ -407,6 +346,25 @@
           "out": [
             {
               "Node": "worker",
+              "Port": "out"
+            }
+          ]
+        },
+        "Early": null
+      },
+      "main.1": {
+        "Inputs": {
+          "in": [
+            {
+              "Node": "check",
+              "Port": "in"
+            }
+          ]
+        },
+        "Outputs": {
+          "out": [
+            {
+              "Node": "qa",
               "Port": "out"
             }
           ]
