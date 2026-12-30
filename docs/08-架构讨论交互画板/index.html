@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OfficeOS 系统架构全景画板</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --grid: #cbd5e1;
+      --panel: rgba(255, 255, 255, 0.95);
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --btn-bg: #ffffff;
+      --btn-border: #cbd5e1;
+      --btn-hover: #f1f5f9;
+      --tl-bg: #f8fafc;
+      --tl-border: #e2e8f0;
+      --tl-text: #64748b;
+    }
+    body.dark {
+      --bg: #0b1120;
+      --grid: #1e293b;
+      --panel: rgba(15, 23, 42, 0.95);
+      --border: #1e293b;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --btn-bg: #1e293b;
+      --btn-border: #334155;
+      --btn-hover: #293548;
+      --tl-bg: #0f172a;
+      --tl-border: #1e293b;
+      --tl-text: #94a3b8;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: var(--bg);
+      font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", system-ui, sans-serif;
+      color: var(--text);
+      user-select: none;
+    }
+
+    /* 顶部栏 */
+    .topbar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 30;
+      background: var(--panel); backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .title-wrap { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .title-row { display: flex; align-items: center; gap: 8px; }
+    .title-row h1 { margin: 0; font-size: 15px; font-weight: 700; white-space: nowrap; }
+    .pill-live {
+      font-size: 11px; font-weight: 600; color: #15803d;
+      background: #dcfce7; border: 1px solid #86efac;
+      padding: 2px 8px; border-radius: 999px; white-space: nowrap;
+    }
+    .subtitle {
+      font-size: 12px; color: var(--muted);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .view-tabs {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 3px; border-radius: 9px;
+      background: var(--tl-bg); border: 1px solid var(--btn-border);
+      margin-right: 6px;
+    }
+    .view-tab {
+      border: none; background: transparent; color: var(--muted);
+      border-radius: 6px; padding: 4px 10px; font-size: 12px; font-weight: 700;
+      cursor: pointer; transition: all .14s ease; white-space: nowrap;
+    }
+    .view-tab:hover { color: var(--text); }
+    .view-tab.active { background: #2563eb; color: #ffffff; }
+    .actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .btn {
+      border: 1px solid var(--btn-border); background: var(--btn-bg); color: var(--text);
+      border-radius: 7px; padding: 5px 10px; font-size: 12px; font-weight: 600;
+      cursor: pointer; transition: all .14s ease; white-space: nowrap;
+    }
+    .btn:hover { background: var(--btn-hover); border-color: #64748b; }
+    .btn.primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+    .btn.primary:hover { background: #1d4ed8; }
+    .btn.active { background: #1d4ed8; border-color: #3b82f6; color: #ffffff; }
+    .zoom-readout {
+      font-size: 12px; font-weight: 600; color: var(--muted);
+      min-width: 44px; text-align: center;
+    }
+
+    /* 左侧独立版本切换列（V1, V2, V3... 竖排，不挤占顶栏） */
+    .ver-rail {
+      position: fixed; top: 58px; left: 0; bottom: 0; width: 64px; z-index: 26;
+      background: var(--panel); backdrop-filter: blur(8px);
+      border-right: 1px solid var(--border);
+      padding: 12px 8px;
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+      overflow-y: auto;
+    }
+    .ver-rail-title {
+      font-size: 10.5px; font-weight: 700; color: var(--muted);
+      letter-spacing: 0.5px; margin-bottom: 2px;
+    }
+    .ver-btn {
+      width: 46px; height: 34px;
+      border: 1px solid var(--btn-border); background: var(--btn-bg); color: var(--muted);
+      border-radius: 8px; font-size: 12px; font-weight: 800;
+      cursor: pointer; transition: all .14s ease;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .ver-btn:hover { color: var(--text); border-color: #64748b; }
+    .ver-btn.active { background: #16a34a; border-color: #22c55e; color: #ffffff; }
+
+    /* 主画布（随左侧版本列显隐自动让出 64px） */
+    #stage {
+      position: fixed; top: 58px; left: 64px; right: 0; bottom: 0;
+      overflow: hidden;
+      cursor: grab;
+      background-color: var(--bg);
+      background-image: radial-gradient(var(--grid) 1.15px, transparent 1.15px);
+      background-size: 24px 24px;
+    }
+    #stage.no-rail { left: 0; }
+    #stage.panning { cursor: grabbing; }
+    svg#canvas { width: 100%; height: 100%; display: block; }
+
+    /* 容器折叠交互 */
+    .group-header-hit { cursor: pointer; }
+    .group-header-hit:hover .toggle-pill { filter: brightness(0.95); }
+    .collapsed-card {
+      cursor: pointer;
+      filter: drop-shadow(0 4px 12px rgba(15, 23, 42, 0.08));
+    }
+    .collapsed-card:hover .collapsed-bg { stroke-width: 2.8; }
+
+    /* 节点锁定不可拖动，仅支持悬停轻高亮 */
+    .node-group { cursor: default; transition: opacity .15s ease; }
+    .node-group.dimmed { opacity: 0.30; }
+    .node-card { filter: drop-shadow(0 2px 5px rgba(15, 23, 42, 0.05)); }
+    .edge-group { transition: opacity .15s ease; }
+    .edge-group.dimmed { opacity: 0.16; }
+    .edge-path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+    .edge-flow {
+      fill: none; stroke-linecap: round; stroke-linejoin: round;
+      stroke-dasharray: 6 12;
+      animation: flowDash 1.4s linear infinite;
+      pointer-events: none;
+    }
+    @keyframes flowDash {
+      from { stroke-dashoffset: 36; }
+      to   { stroke-dashoffset: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="title-wrap">
+      <div class="title-row">
+        <h1 id="page-title">OfficeOS 系统架构全景画板</h1>
+        <span class="pill-live" id="updated-at">同步就绪</span>
+      </div>
+      <div class="subtitle" id="page-subtitle">加载中...</div>
+    </div>
+    <div class="actions">
+      <div class="view-tabs">
+        <button class="view-tab active" id="tab-strategy">总体战略</button>
+        <button class="view-tab" id="tab-aip">AIP 定义</button>
+        <button class="view-tab" id="tab-os">OfficeOS 底座</button>
+        <button class="view-tab" id="tab-factory">AGI 工厂</button>
+        <button class="view-tab" id="tab-sdk">SDK 派生</button>
+      </div>
+      <button class="btn active" id="btn-theme" title="切换护眼暗黑模式与浅色模式">暗黑护眼</button>
+      <button class="btn" id="btn-details" title="默认隐藏所有小字说明，只看干净标题；需要时可开启">小字细则：关</button>
+      <button class="btn" id="btn-main-only" title="展开主干架构，折叠底部全部子图">仅展主干</button>
+      <button class="btn" id="btn-collapse-all" title="折叠全部顶层大模块，只看宏观架构">折叠看宏观</button>
+      <button class="btn" id="btn-expand-all" title="展开全部内部细节与子图">全部展开</button>
+      <button class="btn" id="btn-zoom-out" title="缩小">－</button>
+      <span class="zoom-readout" id="zoom-readout">100%</span>
+      <button class="btn" id="btn-zoom-in" title="放大">＋</button>
+      <button class="btn" id="btn-fit">适应全图</button>
+      <button class="btn active" id="btn-flow">流向动画：开</button>
+      <button class="btn primary" id="btn-refresh">刷新最新画板</button>
+    </div>
+  </div>
+
+  <div class="ver-rail" id="ver-rail">
+    <div class="ver-rail-title">版本</div>
+    <div id="ver-tabs" style="display:flex;flex-direction:column;gap:8px;"></div>
+  </div>
+
+  <div id="stage">
+    <svg id="canvas" xmlns="http://www.w3.org/2000/svg">
+      <defs id="svg-defs"></defs>
+      <g id="viewport">
+        <g id="layer-groups"></g>
+        <g id="layer-edges"></g>
+        <g id="layer-nodes"></g>
+      </g>
+    </svg>
+  </div>
+
+  <script src="./arch_data.js"></script>
+  <script src="./aip_data.js"></script>
+  <script src="./aip_versions.js"></script>
+  <script src="./strategy_versions.js"></script>
+  <script src="./factory_data.js"></script>
+  <script src="./sdk_data.js"></script>
+  <script>
+    (function () {
+      const SVG_NS = "http://www.w3.org/2000/svg";
+      const stage = document.getElementById("stage");
+      const svg = document.getElementById("canvas");
+      const defs = document.getElementById("svg-defs");
+      const viewport = document.getElementById("viewport");
+      const layerGroups = document.getElementById("layer-groups");
+      const layerEdges = document.getElementById("layer-edges");
+      const layerNodes = document.getElementById("layer-nodes");
+
+      const aipVersions = window.AIP_VERSIONS || [{ version: "V1", label: "V1", meta: window.AIP_META, graph: window.AIP_GRAPH }];
+      const strategyVersions = window.STRATEGY_VERSIONS || [];
+      let currentView = localStorage.getItem("officeos_arch_view_v4") || "strategy";
+      const latestVer = aipVersions[aipVersions.length - 1].version;
+      let currentAipVersion = localStorage.getItem("officeos_aip_ver_latest_seen") === latestVer
+        ? (localStorage.getItem("officeos_aip_ver") || latestVer)
+        : latestVer;
+      localStorage.setItem("officeos_aip_ver_latest_seen", latestVer);
+      if (!aipVersions.some(v => v.version === currentAipVersion)) {
+        currentAipVersion = latestVer;
+      }
+
+      const latestStratVer = strategyVersions.length ? strategyVersions[strategyVersions.length - 1].version : "V1";
+      let currentStrategyVersion = localStorage.getItem("officeos_strat_ver_latest_seen") === latestStratVer
+        ? (localStorage.getItem("officeos_strat_ver") || latestStratVer)
+        : latestStratVer;
+      localStorage.setItem("officeos_strat_ver_latest_seen", latestStratVer);
+      if (!strategyVersions.some(v => v.version === currentStrategyVersion)) {
+        currentStrategyVersion = latestStratVer;
+      }
+
+      let graph = null;
+      let meta = null;
+      let groupMap = {};
+      let nodeMap = {};
+
+      function getCurrentData() {
+        if (currentView === "strategy" && strategyVersions.length) {
+          const found = strategyVersions.find(v => v.version === currentStrategyVersion) || strategyVersions[strategyVersions.length - 1];
+          return { meta: found.meta, graph: found.graph };
+        }
+        if (currentView === "sdk")     return { meta: window.SDK_META, graph: window.SDK_GRAPH };
+        if (currentView === "os")      return { meta: window.ARCH_META, graph: window.ARCH_GRAPH };
+        if (currentView === "factory") return { meta: window.FACTORY_META, graph: window.FACTORY_GRAPH };
+        const found = aipVersions.find(v => v.version === currentAipVersion) || aipVersions[aipVersions.length - 1];
+        return { meta: found.meta, graph: found.graph };
+      }
+
+      function rebuildIndex() {
+        const cur = getCurrentData();
+        graph = cur.graph;
+        meta = cur.meta;
+        groupMap = {};
+        graph.groups.forEach(g => {
+          g.collapsed = Boolean(g.collapsed);
+          groupMap[g.id] = g;
+        });
+        nodeMap = {};
+        graph.nodes.forEach(n => { nodeMap[n.id] = n; });
+      }
+      rebuildIndex();
+
+      // 统计每个容器内包含多少个节点（含子容器）
+      function countNodesInGroup(gid) {
+        let count = 0;
+        graph.nodes.forEach(n => {
+          let cur = n.group;
+          while (cur) {
+            if (cur === gid) { count++; break; }
+            cur = groupMap[cur] ? groupMap[cur].parent : null;
+          }
+        });
+        return count;
+      }
+
+      // 判断容器是否因祖先折叠而被隐藏
+      function isGroupHiddenByAncestor(gid) {
+        let cur = groupMap[gid] ? groupMap[gid].parent : null;
+        while (cur) {
+          if (groupMap[cur] && groupMap[cur].collapsed) return true;
+          cur = groupMap[cur] ? groupMap[cur].parent : null;
+        }
+        return false;
+      }
+
+      // 查找某个节点对应的“最高被折叠祖先容器”；未折叠则返回 null
+      function getCollapsedAncestorForNode(nodeId) {
+        const n = nodeMap[nodeId];
+        if (!n) return null;
+        let cur = n.group;
+        let topCollapsed = null;
+        while (cur) {
+          if (groupMap[cur] && groupMap[cur].collapsed) topCollapsed = cur;
+          cur = groupMap[cur] ? groupMap[cur].parent : null;
+        }
+        return topCollapsed;
+      }
+
+      // 获取容器折叠后的紧凑卡片包围盒
+      function getCollapsedRect(g) {
+        const ch = g.collapsedH || 84;
+        const cy = g.y + Math.min(24, Math.max(0, (g.h - ch) / 4));
+        return { x: g.x, y: cy, w: g.w, h: ch };
+      }
+
+      // 视口与交互状态（默认开启护眼暗黑模式；只平移缩放画布，绝不拖动节点；默认关闭小字只看干净标题）
+      let scale = 1, tx = 0, ty = 0;
+      let showFlow = true;
+      let showDetails = false;
+      let isDark = (localStorage.getItem("officeos_arch_theme") || "dark") === "dark";
+      const expandedNodes = new Set();
+      let isPanning = false;
+      let panStart = { x: 0, y: 0, tx: 0, ty: 0 };
+
+      // 暗黑护眼色调自动提亮映射（保证深底高清晰、不刺眼）
+      const DARK_COLOR_MAP = {
+        "#1d4ed8": "#60a5fa", "#2563eb": "#60a5fa", "#1e40af": "#60a5fa", "#1e3a8a": "#60a5fa",
+        "#0284c7": "#38bdf8", "#0369a1": "#38bdf8", "#0891b2": "#22d3ee", "#0e7490": "#22d3ee",
+        "#6d28d9": "#a78bfa", "#7c3aed": "#c084fc", "#5b21b6": "#a78bfa", "#4c1d95": "#a78bfa",
+        "#6b21a8": "#c084fc", "#7e22ce": "#c084fc", "#581c87": "#c084fc", "#9333ea": "#c084fc",
+        "#4f46e5": "#818cf8", "#4338ca": "#818cf8", "#3730a3": "#818cf8", "#312e81": "#818cf8",
+        "#15803d": "#4ade80", "#166534": "#4ade80", "#16a34a": "#4ade80", "#065f46": "#34d399",
+        "#047857": "#34d399", "#059669": "#34d399", "#0f766e": "#2dd4bf", "#0d9488": "#2dd4bf", "#115e59": "#2dd4bf",
+        "#d97706": "#fbbf24", "#b45309": "#fbbf24", "#92400e": "#fbbf24", "#78350f": "#fbbf24",
+        "#ea580c": "#fb923c", "#c2410c": "#fb923c", "#9a3412": "#fb923c", "#7c2d12": "#fb923c",
+        "#dc2626": "#f87171", "#b91c1c": "#f87171", "#991b1b": "#f87171", "#be123c": "#fb7185", "#e11d48": "#fb7185",
+        "#be185d": "#f472b6", "#9d174d": "#f472b6", "#db2777": "#f472b6", "#86198f": "#e879f9", "#a21caf": "#e879f9", "#c026d3": "#e879f9",
+        "#64748b": "#94a3b8", "#475569": "#94a3b8"
+      };
+      function resolveColor(hex) {
+        if (!isDark) return hex || "#475569";
+        const key = String(hex || "").toLowerCase();
+        return DARK_COLOR_MAP[key] || hex || "#94a3b8";
+      }
+
+      function applyThemeClass() {
+        document.body.classList.toggle("dark", isDark);
+        const btn = document.getElementById("btn-theme");
+        btn.classList.toggle("active", isDark);
+        btn.textContent = isDark ? "暗黑护眼" : "浅色蓝图";
+      }
+
+      function el(tag, attrs, text) {
+        const node = document.createElementNS(SVG_NS, tag);
+        if (attrs) {
+          for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+        }
+        if (text !== undefined) node.textContent = text;
+        return node;
+      }
+
+      function renderHeaderAndVersions() {
+        document.getElementById("page-title").textContent = meta.title;
+        document.getElementById("page-subtitle").textContent = meta.subtitle;
+        document.getElementById("updated-at").textContent = "更新于 " + meta.updatedAt;
+        document.getElementById("tab-strategy").classList.toggle("active", currentView === "strategy");
+        document.getElementById("tab-aip").classList.toggle("active", currentView === "aip");
+        document.getElementById("tab-os").classList.toggle("active", currentView === "os");
+        document.getElementById("tab-factory").classList.toggle("active", currentView === "factory");
+        document.getElementById("tab-sdk").classList.toggle("active", currentView === "sdk");
+
+        const verRail = document.getElementById("ver-rail");
+        const verBox = document.getElementById("ver-tabs");
+        const showRail = (currentView === "aip" || currentView === "strategy");
+        verRail.style.display = showRail ? "flex" : "none";
+        stage.classList.toggle("no-rail", !showRail);
+        verBox.innerHTML = "";
+        const activeList = currentView === "strategy" ? strategyVersions : aipVersions;
+        const activeVer = currentView === "strategy" ? currentStrategyVersion : currentAipVersion;
+        [...activeList].reverse().forEach(v => {
+          const btn = document.createElement("button");
+          btn.className = "ver-btn" + (v.version === activeVer ? " active" : "");
+          btn.textContent = v.version;
+          btn.title = v.label;
+          btn.addEventListener("click", () => {
+            if (currentView === "strategy") {
+              if (currentStrategyVersion === v.version) return;
+              currentStrategyVersion = v.version;
+              localStorage.setItem("officeos_strat_ver", v.version);
+            } else {
+              if (currentAipVersion === v.version) return;
+              currentAipVersion = v.version;
+              localStorage.setItem("officeos_aip_ver", v.version);
+            }
+            expandedNodes.clear();
+            rebuildIndex();
+            renderHeaderAndVersions();
+            renderAll();
+            fitToView();
+          });
+          verBox.appendChild(btn);
+        });
+      }
+      renderHeaderAndVersions();
+
+      // 动态按当前主题重建箭头 marker
+      function rebuildMarkers() {
+        defs.innerHTML = "";
+        const markerColors = new Set(graph.edges.map(e => resolveColor(e.color || "#475569")));
+        markerColors.forEach(color => {
+          const key = color.replace(/[^a-zA-Z0-9]/g, "");
+          const mEnd = el("marker", {
+            id: "arrow-end-" + key,
+            viewBox: "0 0 10 10", refX: "8.8", refY: "5",
+            markerWidth: "7", markerHeight: "7", orient: "auto"
+          });
+          mEnd.appendChild(el("path", { d: "M 0 1.2 L 9 5 L 0 8.8 z", fill: color }));
+          defs.appendChild(mEnd);
+
+          const mStart = el("marker", {
+            id: "arrow-start-" + key,
+            viewBox: "0 0 10 10", refX: "1.2", refY: "5",
+            markerWidth: "7", markerHeight: "7", orient: "auto"
+          });
+          mStart.appendChild(el("path", { d: "M 10 1.2 L 1 5 L 10 8.8 z", fill: color }));
+          defs.appendChild(mStart);
+        });
+      }
+
+      function wrapText(str, maxWidth, fontSize) {
+        const paragraphs = String(str || "").split("\n");
+        const lines = [];
+        paragraphs.forEach(p => {
+          let cur = "", curW = 0;
+          for (const ch of p) {
+            const cw = /[\u4e00-\u9fa5\u3000-\u303f\uff00-\uffef]/.test(ch) ? fontSize : fontSize * 0.56;
+            if (curW + cw > maxWidth && cur.length > 0) {
+              lines.push(cur); cur = ch; curW = cw;
+            } else {
+              cur += ch; curW += cw;
+            }
+          }
+          if (cur) lines.push(cur);
+        });
+        return lines;
+      }
+
+      function getPort(rect, port, overrideX, overrideY) {
+        const cx = overrideX !== undefined ? overrideX : rect.x + rect.w / 2;
+        const cy = overrideY !== undefined ? overrideY : rect.y + rect.h / 2;
+        if (port === "top")    return { x: cx, y: rect.y };
+        if (port === "bottom") return { x: cx, y: rect.y + rect.h };
+        if (port === "left")   return { x: rect.x, y: cy };
+        if (port === "right")  return { x: rect.x + rect.w, y: cy };
+        return { x: cx, y: cy };
+      }
+
+      // 生成顺滑三次贝塞尔曲线 SVG path（用于 V8+ 有机无方块排版）
+      function buildSmoothCurvePath(p1, p2, edge) {
+        if (edge.ctrl && edge.ctrl.length === 2) {
+          return `M ${p1.x} ${p1.y} C ${edge.ctrl[0].x} ${edge.ctrl[0].y}, ${edge.ctrl[1].x} ${edge.ctrl[1].y}, ${p2.x} ${p2.y}`;
+        }
+        const dx = p2.x - p1.x;
+        const dy = p2.y - p1.y;
+        const bend = edge.bend || 0;
+        let c1x, c1y, c2x, c2y;
+        if (edge.fromPort === "right" || edge.fromPort === "left") {
+          const s1 = edge.fromPort === "right" ? 1 : -1;
+          const dist = Math.max(50, Math.abs(dx) * 0.45);
+          c1x = p1.x + s1 * dist;
+          c1y = p1.y + bend;
+        } else {
+          const s1 = edge.fromPort === "bottom" ? 1 : -1;
+          const dist = Math.max(50, Math.abs(dy) * 0.45);
+          c1x = p1.x + bend;
+          c1y = p1.y + s1 * dist;
+        }
+        if (edge.toPort === "right" || edge.toPort === "left") {
+          const s2 = edge.toPort === "right" ? 1 : -1;
+          const dist = Math.max(50, Math.abs(dx) * 0.45);
+          c2x = p2.x + s2 * dist;
+          c2y = p2.y + bend;
+        } else {
+          const s2 = edge.toPort === "bottom" ? 1 : -1;
+          const dist = Math.max(50, Math.abs(dy) * 0.45);
+          c2x = p2.x + bend;
+          c2y = p2.y + s2 * dist;
+        }
+        return `M ${p1.x} ${p1.y} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${p2.x} ${p2.y}`;
+      }
+
+      function buildRoundedOrthogonalPath(pts, radius = 12) {
+        if (pts.length < 2) return "";
+        if (pts.length === 2) return `M ${pts[0].x} ${pts[0].y} L ${pts[1].x} ${pts[1].y}`;
+        let d = `M ${pts[0].x} ${pts[0].y}`;
+        for (let i = 1; i < pts.length - 1; i++) {
+          const prev = pts[i - 1], curr = pts[i], next = pts[i + 1];
+          const dx1 = curr.x - prev.x, dy1 = curr.y - prev.y;
+          const dx2 = next.x - curr.x, dy2 = next.y - curr.y;
+          const len1 = Math.hypot(dx1, dy1), len2 = Math.hypot(dx2, dy2);
+          const r = Math.min(radius, len1 / 2, len2 / 2);
+          if (r < 1) { d += ` L ${curr.x} ${curr.y}`; continue; }
+          const x1 = curr.x - (dx1 / len1) * r, y1 = curr.y - (dy1 / len1) * r;
+          const x2 = curr.x + (dx2 / len2) * r, y2 = curr.y + (dy2 / len2) * r;
+          d += ` L ${x1} ${y1} Q ${curr.x} ${curr.y} ${x2} ${y2}`;
+        }
+        const last = pts[pts.length - 1];
+        d += ` L ${last.x} ${last.y}`;
+        return d;
+      }
+
+      // 渲染容器（展开态 vs 折叠大标题卡片态）
+      function renderGroups() {
+        layerGroups.innerHTML = "";
+        graph.groups.forEach(g => {
+          if (isGroupHiddenByAncestor(g.id)) return;
+          const childCount = countNodesInGroup(g.id);
+
+          const tc = resolveColor(g.titleColor);
+          const gBg = isDark ? (g.organic ? "rgba(15, 23, 42, 0.55)" : (g.parent ? "#111a2e" : "#0f172a")) : g.bg;
+          const gHeader = isDark ? "#172238" : g.headerBg;
+          const gBorder = isDark ? tc : g.border;
+          const subColor = isDark ? "#94a3b8" : "#475569";
+          const gRadius = g.organic ? 24 : 14;
+
+          if (g.collapsed) {
+            // 折叠态：缩成大标题宏观块，掩盖内部，点击可深入展开
+            const r = getCollapsedRect(g);
+            const grp = el("g", { class: "collapsed-card", "data-group-id": g.id });
+            grp.appendChild(el("rect", {
+              class: "collapsed-bg",
+              x: r.x, y: r.y, width: r.w, height: r.h, rx: 14, ry: 14,
+              fill: gHeader, stroke: tc, "stroke-width": 2.2
+            }));
+            // 左侧强调条
+            grp.appendChild(el("rect", {
+              x: r.x, y: r.y, width: 7, height: r.h, rx: 3.5,
+              fill: tc
+            }));
+            // 大标题（无小字时垂直居中，更利落）
+            grp.appendChild(el("text", {
+              x: r.x + 22, y: (showDetails && g.subtitle) ? r.y + 34 : r.y + r.h / 2 + 6,
+              "font-size": 16, "font-weight": 800, fill: tc
+            }, g.title));
+            // 仅在开启小字细则时显示副标题
+            if (showDetails && g.subtitle) {
+              grp.appendChild(el("text", {
+                x: r.x + 22, y: r.y + 59,
+                "font-size": 12.5, fill: subColor
+              }, g.subtitle));
+            }
+            // 右侧展开按钮徽章
+            const pillText = `＋ 展开内部 (${childCount})`;
+            const pw = 128;
+            grp.appendChild(el("rect", {
+              x: r.x + r.w - pw - 16, y: r.y + (r.h - 28) / 2, width: pw, height: 28, rx: 14,
+              fill: isDark ? "#0b1120" : "#ffffff", stroke: tc, "stroke-width": 1.4
+            }));
+            grp.appendChild(el("text", {
+              x: r.x + r.w - pw / 2 - 16, y: r.y + r.h / 2 + 4.5,
+              "text-anchor": "middle", "font-size": 12, "font-weight": 700, fill: tc
+            }, pillText));
+
+            grp.addEventListener("click", (ev) => {
+              ev.stopPropagation();
+              g.collapsed = false;
+              renderAll();
+            });
+            layerGroups.appendChild(grp);
+            return;
+          }
+
+          // 展开态：完整容器框 + 标题栏点击可折叠
+          const grp = el("g", { class: "arch-group", "data-group-id": g.id });
+          grp.appendChild(el("rect", {
+            x: g.x, y: g.y, width: g.w, height: g.h, rx: gRadius, ry: gRadius,
+            fill: gBg, stroke: gBorder, "stroke-opacity": isDark ? (g.organic ? 0.48 : 0.55) : 1,
+            "stroke-width": g.dashed ? 1.8 : 2,
+            "stroke-dasharray": g.dashed ? "8 6" : "none"
+          }));
+
+          // 可点击折叠的标题带
+          const head = el("g", { class: "group-header-hit" });
+          if (g.organic) {
+            // 有机集群悬浮胶囊标题（无厚重方盒横杠感）
+            const titleW = Math.min(g.w - 32, Math.max(200, g.title.length * 14 + 52));
+            head.appendChild(el("rect", {
+              x: g.x + 16, y: g.y - 14, width: titleW, height: 30, rx: 15, ry: 15,
+              fill: gHeader, stroke: tc, "stroke-width": 1.5
+            }));
+            head.appendChild(el("rect", {
+              class: "toggle-pill",
+              x: g.x + 24, y: g.y - 9, width: 20, height: 20, rx: 10,
+              fill: isDark ? "#0b1120" : "#ffffff", stroke: tc, "stroke-width": 1.3
+            }));
+            head.appendChild(el("text", {
+              x: g.x + 34, y: g.y + 5.5,
+              "text-anchor": "middle", "font-size": 14, "font-weight": 800, fill: tc
+            }, "−"));
+            head.appendChild(el("text", {
+              x: g.x + 52, y: g.y + 5.5,
+              "font-size": 13, "font-weight": 800, fill: tc
+            }, g.title));
+          } else {
+            head.appendChild(el("rect", {
+              x: g.x + 1, y: g.y + 1, width: g.w - 2, height: 34, rx: 13, ry: 13,
+              fill: gHeader
+            }));
+            head.appendChild(el("rect", {
+              x: g.x + 1, y: g.y + 20, width: g.w - 2, height: 15,
+              fill: gHeader
+            }));
+            head.appendChild(el("rect", {
+              class: "toggle-pill",
+              x: g.x + 12, y: g.y + 8, width: 20, height: 20, rx: 6,
+              fill: isDark ? "#0b1120" : "#ffffff", stroke: tc, "stroke-width": 1.3
+            }));
+            head.appendChild(el("text", {
+              x: g.x + 22, y: g.y + 22.5,
+              "text-anchor": "middle", "font-size": 14, "font-weight": 800, fill: tc
+            }, "−"));
+            head.appendChild(el("text", {
+              x: g.x + 40, y: g.y + 22.5,
+              "font-size": 13.5, "font-weight": 700, fill: tc
+            }, g.title));
+            if (showDetails && g.subtitle) {
+              head.appendChild(el("text", {
+                x: g.x + g.w - 16, y: g.y + 22,
+                "text-anchor": "end", "font-size": 11.5, "font-weight": 500, fill: subColor
+              }, g.subtitle));
+            }
+          }
+
+          head.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            g.collapsed = true;
+            renderAll();
+          });
+
+          grp.appendChild(head);
+          layerGroups.appendChild(grp);
+        });
+      }
+
+      // 计算有效渲染边（含折叠后自动重连到容器边界）
+      function computeVisibleEdges() {
+        const result = [];
+        const pairCount = {};
+
+        graph.edges.forEach(edge => {
+          const fromIsRawGroup = Boolean(!nodeMap[edge.from] && groupMap[edge.from]);
+          const toIsRawGroup   = Boolean(!nodeMap[edge.to]   && groupMap[edge.to]);
+          const cf = fromIsRawGroup ? null : getCollapsedAncestorForNode(edge.from);
+          const ct = toIsRawGroup   ? null : getCollapsedAncestorForNode(edge.to);
+          const effFrom = cf || edge.from;
+          const effTo = ct || edge.to;
+
+          // 两端在同一折叠容器内部 -> 隐藏
+          if (effFrom === effTo) return;
+
+          const redirected = Boolean(cf || ct);
+          const pairKey = `${effFrom}->${effTo}`;
+          pairCount[pairKey] = (pairCount[pairKey] || 0) + 1;
+          const idx = pairCount[pairKey];
+
+          // 如果重定向后出现完全同向重复边且无标签，跳过减少视觉噪音
+          if (redirected && idx > 1 && !edge.label) return;
+
+          result.push({
+            raw: edge,
+            effFrom, effTo,
+            fromIsGroup: Boolean(cf || fromIsRawGroup),
+            toIsGroup: Boolean(ct || toIsRawGroup),
+            redirected,
+            pairIndex: idx
+          });
+        });
+        return result;
+      }
+
+      function renderEdges() {
+        layerEdges.innerHTML = "";
+        const visibleEdges = computeVisibleEdges();
+
+        visibleEdges.forEach(item => {
+          const edge = item.raw;
+          const fromGroup = item.fromIsGroup ? groupMap[item.effFrom] : null;
+          const toGroup   = item.toIsGroup   ? groupMap[item.effTo]   : null;
+          const fromRect = fromGroup ? (fromGroup.collapsed ? getCollapsedRect(fromGroup) : fromGroup) : nodeMap[item.effFrom];
+          const toRect   = toGroup   ? (toGroup.collapsed   ? getCollapsedRect(toGroup)   : toGroup)   : nodeMap[item.effTo];
+
+          let pts;
+          if (!item.redirected) {
+            // 原汁原味精调零交叉走线
+            const p1 = getPort(fromRect, edge.fromPort, edge.fromX, edge.fromY);
+            const p2 = getPort(toRect, edge.toPort, edge.toX, edge.toY);
+            pts = [p1];
+            if (edge.waypoints && edge.waypoints.length) {
+              const firstW = edge.waypoints[0];
+              if (edge.fromPort === "top" || edge.fromPort === "bottom") {
+                if (Math.abs(p1.x - firstW.x) > 1 && Math.abs(p1.y - firstW.y) > 1) pts.push({ x: p1.x, y: firstW.y });
+              } else {
+                if (Math.abs(p1.x - firstW.x) > 1 && Math.abs(p1.y - firstW.y) > 1) pts.push({ x: firstW.x, y: p1.y });
+              }
+              edge.waypoints.forEach(w => pts.push(w));
+              const lastW = edge.waypoints[edge.waypoints.length - 1];
+              if (edge.toPort === "top" || edge.toPort === "bottom") {
+                if (Math.abs(p2.x - lastW.x) > 1 && Math.abs(p2.y - lastW.y) > 1) pts.push({ x: p2.x, y: lastW.y });
+              } else {
+                if (Math.abs(p2.x - lastW.x) > 1 && Math.abs(p2.y - lastW.y) > 1) pts.push({ x: lastW.x, y: p2.y });
+              }
+            } else if ((edge.fromPort === "bottom" && edge.toPort === "top") || (edge.fromPort === "top" && edge.toPort === "bottom")) {
+              if (Math.abs(p1.x - p2.x) > 2) {
+                const midY = (p1.y + p2.y) / 2;
+                pts.push({ x: p1.x, y: midY }, { x: p2.x, y: midY });
+              }
+            } else if ((edge.fromPort === "right" && edge.toPort === "left") || (edge.fromPort === "left" && edge.toPort === "right")) {
+              if (Math.abs(p1.y - p2.y) > 2) {
+                const midX = (p1.x + p2.x) / 2;
+                pts.push({ x: midX, y: p1.y }, { x: midX, y: p2.y });
+              }
+            }
+            pts.push(p2);
+          } else {
+            // 折叠态自动重连到宏观块边界，保持清晰正交
+            const offset = (item.pairIndex - 1) * 90 - 45;
+            const fcx = fromRect.x + fromRect.w / 2;
+            const fcy = fromRect.y + fromRect.h / 2;
+            const tcx = toRect.x + toRect.w / 2;
+            const tcy = toRect.y + toRect.h / 2;
+
+            if (edge.fromPort === "right" && edge.toPort === "right" && edge.waypoints && edge.waypoints.length) {
+              const busX = edge.waypoints[0].x;
+              const p1 = { x: fromRect.x + fromRect.w, y: Math.min(fromRect.y + fromRect.h - 14, Math.max(fromRect.y + 14, fcy + offset * 0.25)) };
+              const p2 = { x: toRect.x + toRect.w, y: Math.min(toRect.y + toRect.h - 14, Math.max(toRect.y + 14, tcy + offset * 0.25)) };
+              pts = [p1, { x: busX, y: p1.y }, { x: busX, y: p2.y }, p2];
+            } else if (fcy + fromRect.h / 2 < tcy - toRect.h / 2) {
+              const sx = Math.min(fromRect.x + fromRect.w - 40, Math.max(fromRect.x + 40, fcx + offset));
+              const ex = Math.min(toRect.x + toRect.w - 40, Math.max(toRect.x + 40, tcx + offset));
+              const p1 = { x: sx, y: fromRect.y + fromRect.h };
+              const p2 = { x: ex, y: toRect.y };
+              const midY = (p1.y + p2.y) / 2;
+              pts = [p1, { x: p1.x, y: midY }, { x: p2.x, y: midY }, p2];
+            } else if (tcy + toRect.h / 2 < fcy - fromRect.h / 2) {
+              const sx = Math.min(fromRect.x + fromRect.w - 40, Math.max(fromRect.x + 40, fcx + offset));
+              const ex = Math.min(toRect.x + toRect.w - 40, Math.max(toRect.x + 40, tcx + offset));
+              const p1 = { x: sx, y: fromRect.y };
+              const p2 = { x: ex, y: toRect.y + toRect.h };
+              const midY = (p1.y + p2.y) / 2;
+              pts = [p1, { x: p1.x, y: midY }, { x: p2.x, y: midY }, p2];
+            } else if (fcx < tcx) {
+              const p1 = { x: fromRect.x + fromRect.w, y: fcy };
+              const p2 = { x: toRect.x, y: tcy };
+              const midX = (p1.x + p2.x) / 2;
+              pts = [p1, { x: midX, y: p1.y }, { x: midX, y: p2.y }, p2];
+            } else {
+              const p1 = { x: fromRect.x, y: fcy };
+              const p2 = { x: toRect.x + toRect.w, y: tcy };
+              const midX = (p1.x + p2.x) / 2;
+              pts = [p1, { x: midX, y: p1.y }, { x: midX, y: p2.y }, p2];
+            }
+          }
+
+          let d;
+          if (!item.redirected && edge.curve) {
+            const p1 = getPort(fromRect, edge.fromPort, edge.fromX, edge.fromY);
+            const p2 = getPort(toRect, edge.toPort, edge.toX, edge.toY);
+            d = buildSmoothCurvePath(p1, p2, edge);
+            pts = [p1, p2];
+          } else if (item.redirected && edge.curve) {
+            const p1 = pts[0], p2 = pts[pts.length - 1];
+            d = buildSmoothCurvePath(p1, p2, { fromPort: edge.fromPort, toPort: edge.toPort });
+            pts = [p1, p2];
+          } else {
+            d = buildRoundedOrthogonalPath(pts, 12);
+          }
+          const color = resolveColor(edge.color || "#475569");
+          const key = color.replace(/[^a-zA-Z0-9]/g, "");
+          const eg = el("g", {
+            class: "edge-group",
+            "data-from": item.effFrom,
+            "data-to": item.effTo
+          });
+
+          const attrs = {
+            d, class: "edge-path",
+            stroke: color,
+            "stroke-width": edge.width || 2,
+            "stroke-dasharray": edge.dashed ? "7 5" : "none",
+            "marker-end": `url(#arrow-end-${key})`
+          };
+          if (edge.bidirectional) attrs["marker-start"] = `url(#arrow-start-${key})`;
+          eg.appendChild(el("path", attrs));
+
+          if (showFlow) {
+            eg.appendChild(el("path", {
+              d, class: "edge-flow",
+              stroke: isDark ? "#0b1120" : "#ffffff", "stroke-opacity": isDark ? 0.55 : 0.65,
+              "stroke-width": Math.max(1.4, (edge.width || 2) - 0.5)
+            }));
+          }
+
+          if (edge.label) {
+            let lx, ly;
+            if (!item.redirected && edge.labelPos) {
+              lx = edge.labelPos.x; ly = edge.labelPos.y;
+            } else {
+              const midIdx = Math.floor(pts.length / 2);
+              lx = (pts[midIdx - 1].x + pts[midIdx].x) / 2;
+              ly = (pts[midIdx - 1].y + pts[midIdx].y) / 2;
+            }
+            const lines = edge.label.length > 22 ? wrapText(edge.label, 210, 11.5) : [edge.label];
+            const maxLineLen = Math.max(...lines.map(l => {
+              let w = 0;
+              for (const ch of l) w += /[\u4e00-\u9fa5]/.test(ch) ? 11.5 : 6.6;
+              return w;
+            }));
+            const pw = maxLineLen + 18;
+            const ph = lines.length * 16 + 10;
+
+            eg.appendChild(el("rect", {
+              x: lx - pw / 2, y: ly - ph / 2, width: pw, height: ph, rx: 6, ry: 6,
+              fill: isDark ? "#0f172a" : "#ffffff", stroke: color, "stroke-width": 1.2, "fill-opacity": 0.96
+            }));
+            lines.forEach((line, i) => {
+              eg.appendChild(el("text", {
+                x: lx, y: ly - ((lines.length - 1) * 16) / 2 + i * 16 + 4,
+                "text-anchor": "middle", "font-size": 11.5, "font-weight": 700, fill: color
+              }, line));
+            });
+          }
+
+          layerEdges.appendChild(eg);
+        });
+      }
+
+      // 渲染节点（锁定不可拖动，悬停仅轻高亮关联连线）
+      function renderNodes() {
+        layerNodes.innerHTML = "";
+        graph.nodes.forEach(n => {
+          if (getCollapsedAncestorForNode(n.id)) return;
+
+          const ng = el("g", {
+            class: "node-group",
+            "data-id": n.id,
+            transform: `translate(${n.x}, ${n.y})`
+          });
+
+          const acc = resolveColor(n.accent || "#2563eb");
+          const cardFill = isDark ? (n.highlight ? "#231942" : "#151f33") : (n.highlight ? "#faf5ff" : "#ffffff");
+          const cardStroke = n.highlight ? acc : (isDark ? "#334155" : "#cbd5e1");
+          const strokeW = n.highlight ? 2.6 : 1.7;
+
+          if (n.shape === "ellipse") {
+            ng.appendChild(el("ellipse", {
+              class: "node-card",
+              cx: n.w / 2, cy: n.h / 2, rx: n.w / 2, ry: n.h / 2,
+              fill: cardFill, stroke: acc, "stroke-width": strokeW + 0.5
+            }));
+          } else if (n.shape === "hex") {
+            const cut = Math.min(22, n.w * 0.14);
+            const poly = `${cut},0 ${n.w - cut},0 ${n.w},${n.h / 2} ${n.w - cut},${n.h} ${cut},${n.h} 0,${n.h / 2}`;
+            ng.appendChild(el("polygon", {
+              class: "node-card",
+              points: poly,
+              fill: cardFill, stroke: acc, "stroke-width": strokeW + 0.3
+            }));
+          } else if (n.shape === "pill") {
+            const rad = Math.min(n.h / 2, 34);
+            ng.appendChild(el("rect", {
+              class: "node-card",
+              x: 0, y: 0, width: n.w, height: n.h, rx: rad, ry: rad,
+              fill: cardFill, stroke: acc, "stroke-opacity": isDark ? 0.78 : 0.85,
+              "stroke-width": strokeW
+            }));
+          } else {
+            ng.appendChild(el("rect", {
+              class: "node-card",
+              x: 0, y: 0, width: n.w, height: n.h, rx: 10, ry: 10,
+              fill: cardFill, stroke: cardStroke, "stroke-width": strokeW
+            }));
+            ng.appendChild(el("rect", {
+              x: 0, y: 0, width: 5, height: n.h, rx: 2.5,
+              fill: acc
+            }));
+          }
+
+          const showThisDetail = (showDetails || expandedNodes.has(n.id)) && Boolean(n.desc);
+
+          if (n.tag && showThisDetail) {
+            let tw = 14;
+            for (const ch of n.tag) tw += /[\u4e00-\u9fa5]/.test(ch) ? 10 : 6;
+            ng.appendChild(el("rect", {
+              x: n.w - tw - 10, y: 7, width: tw, height: 18, rx: 9,
+              fill: acc, "fill-opacity": 0.16
+            }));
+            ng.appendChild(el("text", {
+              x: n.w - tw / 2 - 10, y: 19.5,
+              "text-anchor": "middle", "font-size": 10, "font-weight": 700, fill: acc
+            }, n.tag));
+          }
+
+          const titleFill = isDark ? "#f1f5f9" : "#0f172a";
+          const descFill = isDark ? "#94a3b8" : "#475569";
+
+          if (!showThisDetail) {
+            // 极简标题模式：只放干净粗体大标题，垂直水平居中
+            const titleLines = wrapText(n.title, n.w - 28, 14);
+            const lineH = 19;
+            const startY = n.h / 2 - ((titleLines.length - 1) * lineH) / 2 + 5;
+            titleLines.forEach((line, idx) => {
+              ng.appendChild(el("text", {
+                x: n.w / 2, y: startY + idx * lineH,
+                "text-anchor": "middle", "font-size": 14, "font-weight": 700, fill: titleFill
+              }, line));
+            });
+          } else {
+            const titleLines = wrapText(n.title, n.w - (n.tag ? 88 : 24), 13);
+            titleLines.forEach((line, idx) => {
+              ng.appendChild(el("text", {
+                x: 14, y: 21 + idx * 16,
+                "font-size": 13, "font-weight": 700, fill: titleFill
+              }, line));
+            });
+
+            const descStartY = 21 + titleLines.length * 16 + 3;
+            const descLines = wrapText(n.desc, n.w - 24, 11.2);
+            descLines.forEach((line, idx) => {
+              ng.appendChild(el("text", {
+                x: 14, y: descStartY + idx * 15,
+                "font-size": 11.2, fill: descFill
+              }, line));
+            });
+          }
+
+          // 单击单个方块可按需展开/收起该块细则；悬停轻高亮直接关联边
+          ng.style.cursor = n.desc ? "pointer" : "default";
+          ng.addEventListener("click", (ev) => {
+            if (!n.desc) return;
+            ev.stopPropagation();
+            if (expandedNodes.has(n.id)) expandedNodes.delete(n.id);
+            else expandedNodes.add(n.id);
+            renderNodes();
+          });
+          ng.addEventListener("mouseenter", () => applyHoverHighlight(n.id));
+          ng.addEventListener("mouseleave", () => applyHoverHighlight(null));
+
+          layerNodes.appendChild(ng);
+        });
+      }
+
+      function applyHoverHighlight(nodeId) {
+        const nodeEls = layerNodes.querySelectorAll(".node-group");
+        const edgeEls = layerEdges.querySelectorAll(".edge-group");
+        if (!nodeId) {
+          nodeEls.forEach(e => e.classList.remove("dimmed"));
+          edgeEls.forEach(e => e.classList.remove("dimmed"));
+          return;
+        }
+        const activeNodes = new Set([nodeId]);
+        edgeEls.forEach(e => {
+          const f = e.getAttribute("data-from");
+          const t = e.getAttribute("data-to");
+          const hit = (f === nodeId || t === nodeId);
+          e.classList.toggle("dimmed", !hit);
+          if (hit) { activeNodes.add(f); activeNodes.add(t); }
+        });
+        nodeEls.forEach(e => {
+          e.classList.toggle("dimmed", !activeNodes.has(e.getAttribute("data-id")));
+        });
+      }
+
+      function renderAll() {
+        applyThemeClass();
+        rebuildMarkers();
+        renderGroups();
+        renderEdges();
+        renderNodes();
+      }
+
+      function updateViewport() {
+        viewport.setAttribute("transform", `translate(${tx}, ${ty}) scale(${scale})`);
+        document.getElementById("zoom-readout").textContent = Math.round(scale * 100) + "%";
+        stage.style.backgroundPosition = `${tx}px ${ty}px`;
+        stage.style.backgroundSize = `${24 * scale}px ${24 * scale}px`;
+      }
+
+      function fitToView() {
+        const rect = svg.getBoundingClientRect();
+        const pad = 28;
+        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+        graph.groups.forEach(g => {
+          if (isGroupHiddenByAncestor(g.id)) return;
+          const r = g.collapsed ? getCollapsedRect(g) : g;
+          minX = Math.min(minX, r.x);
+          minY = Math.min(minY, r.y);
+          maxX = Math.max(maxX, r.x + r.w);
+          maxY = Math.max(maxY, r.y + r.h);
+        });
+        graph.nodes.forEach(n => {
+          if (getCollapsedAncestorForNode(n.id)) return;
+          minX = Math.min(minX, n.x);
+          minY = Math.min(minY, n.y);
+          maxX = Math.max(maxX, n.x + n.w);
+          maxY = Math.max(maxY, n.y + n.h);
+        });
+        if (!isFinite(minX)) { minX = 40; minY = 20; maxX = 1830; maxY = 1420; }
+        minX -= 40;
+        minY -= 30;
+        maxX += 140;
+        maxY += 90;
+        const bw = maxX - minX, bh = maxY - minY;
+        const sx = (rect.width - pad * 2) / bw;
+        const sy = (rect.height - pad * 2) / bh;
+        scale = Math.max(0.20, Math.min(1.05, Math.min(sx, sy)));
+        tx = (rect.width - bw * scale) / 2 - minX * scale;
+        ty = (rect.height - bh * scale) / 2 - minY * scale;
+        updateViewport();
+      }
+
+      // 仅允许平移画布 & 滚轮缩放，绝不拖动节点
+      stage.addEventListener("mousedown", (ev) => {
+        if (ev.button !== 0) return;
+        isPanning = true;
+        stage.classList.add("panning");
+        panStart = { x: ev.clientX, y: ev.clientY, tx, ty };
+      });
+      window.addEventListener("mousemove", (ev) => {
+        if (!isPanning) return;
+        tx = panStart.tx + (ev.clientX - panStart.x);
+        ty = panStart.ty + (ev.clientY - panStart.y);
+        updateViewport();
+      });
+      window.addEventListener("mouseup", () => {
+        if (isPanning) {
+          isPanning = false;
+          stage.classList.remove("panning");
+        }
+      });
+
+      stage.addEventListener("wheel", (ev) => {
+        ev.preventDefault();
+        const rect = svg.getBoundingClientRect();
+        const mx = ev.clientX - rect.left, my = ev.clientY - rect.top;
+        const factor = ev.deltaY < 0 ? 1.12 : 0.89;
+        const nextScale = Math.max(0.22, Math.min(2.6, scale * factor));
+        tx = mx - (mx - tx) * (nextScale / scale);
+        ty = my - (my - ty) * (nextScale / scale);
+        scale = nextScale;
+        updateViewport();
+      }, { passive: false });
+
+      function switchView(viewKey) {
+        if (currentView === viewKey) return;
+        currentView = viewKey;
+        localStorage.setItem("officeos_arch_view_v4", viewKey);
+        expandedNodes.clear();
+        rebuildIndex();
+        renderHeaderAndVersions();
+        renderAll();
+        fitToView();
+      }
+      document.getElementById("tab-strategy").addEventListener("click", () => switchView("strategy"));
+      document.getElementById("tab-aip").addEventListener("click", () => switchView("aip"));
+      document.getElementById("tab-os").addEventListener("click", () => switchView("os"));
+      document.getElementById("tab-factory").addEventListener("click", () => switchView("factory"));
+      document.getElementById("tab-sdk").addEventListener("click", () => switchView("sdk"));
+
+      // 工具栏按钮
+      document.getElementById("btn-theme").addEventListener("click", () => {
+        isDark = !isDark;
+        localStorage.setItem("officeos_arch_theme", isDark ? "dark" : "light");
+        renderAll();
+      });
+      document.getElementById("btn-details").addEventListener("click", (ev) => {
+        showDetails = !showDetails;
+        if (!showDetails) expandedNodes.clear();
+        ev.target.classList.toggle("active", showDetails);
+        ev.target.textContent = showDetails ? "小字细则：开" : "小字细则：关";
+        renderAll();
+      });
+      document.getElementById("btn-main-only").addEventListener("click", () => {
+        graph.groups.forEach(g => {
+          g.collapsed = (g.zone === "flow");
+        });
+        renderAll();
+        fitToView();
+      });
+      document.getElementById("btn-collapse-all").addEventListener("click", () => {
+        graph.groups.forEach(g => { if (!g.parent) g.collapsed = true; });
+        renderAll();
+        fitToView();
+      });
+      document.getElementById("btn-expand-all").addEventListener("click", () => {
+        graph.groups.forEach(g => { g.collapsed = false; });
+        renderAll();
+        fitToView();
+      });
+      document.getElementById("btn-zoom-in").addEventListener("click", () => {
+        const rect = svg.getBoundingClientRect();
+        const mx = rect.width / 2, my = rect.height / 2;
+        const next = Math.min(2.6, scale * 1.18);
+        tx = mx - (mx - tx) * (next / scale);
+        ty = my - (my - ty) * (next / scale);
+        scale = next;
+        updateViewport();
+      });
+      document.getElementById("btn-zoom-out").addEventListener("click", () => {
+        const rect = svg.getBoundingClientRect();
+        const mx = rect.width / 2, my = rect.height / 2;
+        const next = Math.max(0.22, scale * 0.85);
+        tx = mx - (mx - tx) * (next / scale);
+        ty = my - (my - ty) * (next / scale);
+        scale = next;
+        updateViewport();
+      });
+      document.getElementById("btn-fit").addEventListener("click", fitToView);
+      document.getElementById("btn-flow").addEventListener("click", (ev) => {
+        showFlow = !showFlow;
+        ev.target.classList.toggle("active", showFlow);
+        ev.target.textContent = showFlow ? "流向动画：开" : "流向动画：关";
+        renderEdges();
+      });
+      document.getElementById("btn-refresh").addEventListener("click", () => location.reload());
+
+      window.addEventListener("resize", fitToView);
+
+      renderAll();
+      fitToView();
+    })();
+  </script>
+</body>
+</html>
