@@ -2,6 +2,18 @@
 
 AIP Boot 使用与 Spring Boot 类似的装配方式。应用声明流程并提供执行器，框架读取配置、注册组件、编译运行图并安装到 DebugKit。导入路径为 `agi.local/debugkit/aipboot`。下文对应 `debugkit-wt-aipboot/aipboot` 的本地源码。
 
+## 在 4060 上远程开发和测试
+
+从 2060 的 Windows 终端通过 SSH 登录 4060。所有 Linux 编译和测试均在 4060 的 Ubuntu 环境中执行，禁止使用 2060 WSL。下文的 Linux 命令均在远程终端中执行。
+
+## 排查运行失败问题（AIP Boot v0.3）
+
+运行失败时，框架自动将本次运行中各工位的工作目录保留到 `<run_dir>/failed/<stage-id>-attempt-<n>/`，包括已成功的工位。编号从 1 开始，已有同名目录时使用下一个可用编号。运行成功后，框架清理临时工作目录。
+
+1. 根据报错中的 `station`（工位目录）、`stage`（阶段 ID）、`phase`（执行环节）和 `call`（调用次数）定位失败的操作。
+2. 对照 `report`（执行时的报告路径）和 `files`（文件清单），在保留目录中检查任务和报告。例如，排查 `factory-v2` 的 `foreman` 阶段时，在 `failed/foreman-attempt-1/` 中查看首次保留的 `task.md` 和工位生成的 `tasks.json`。
+3. 查看 `exit_code`（退出码）和 `stderr_last`（标准错误输出的末行）。如果保留现场失败，请查看报错中 `retained` 指向的原工作目录。
+
 ## 创建应用目录
 
 ```text
@@ -165,7 +177,7 @@ runner := aipboot.ExecAgentRunner{Command: []string{"cp", "{input}", "{report}"}
 
 ## 使用 aipboot 命令行工具（v1.2）
 
-以下命令适用于 Linux 或 Ubuntu WSL。使用 DebugKit 提交 `0e76969` 和同级目录中的 office-contract。在 DebugKit 根目录执行 `go build -o /tmp/aipboot ./cmd/aipboot`，再执行 `export PATH="/tmp:$PATH"`。
+以下命令适用于 4060 上的 Ubuntu。使用 DebugKit 提交 `1885367` 和同级目录中的 office-contract。在 DebugKit 根目录执行 `go build -o /tmp/aipboot ./cmd/aipboot`，再执行 `export PATH="/tmp:$PATH"`。
 
 ### 检查配置并导出图谱
 
