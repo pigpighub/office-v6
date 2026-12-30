@@ -1,6 +1,6 @@
 {
-  "current_version": "v1.2.0",
-  "updated_at": "2026-12-30T19:06:56.173143+08:00",
+  "current_version": "v1.3.0",
+  "updated_at": "2026-12-30T19:49:27.521609+08:00",
   "versions": [
     {
       "version": "v1.0.0",
@@ -448,6 +448,168 @@
           "snapshot_file": "snapshots/v1.2.0/18-console-aip-arch.md",
           "bytes": 6855,
           "sha256": "96e0681e9d89891c855a6e24a05fe7eeb2df92eed4f4b45496bdffa861122711"
+        }
+      ]
+    },
+    {
+      "version": "v1.3.0",
+      "created_at": "2026-12-30T19:49:27.521609+08:00",
+      "note": "补齐「超时判厂、以改厂代盲试」自主闭环：正常需求在合理时限(SLA)内交不出合格品或连续2次质检不通过，直接判定工厂自身缺陷，停发同类业务单并自动转派工厂迭代修复包",
+      "changed_count": 8,
+      "changed_ids": [
+        "02-secretariat-agents",
+        "04-skill-research",
+        "06-skill-exec-pr",
+        "09-skill-hygiene",
+        "14-console-agents",
+        "15-console-skill-tick",
+        "16-console-skill-dispatch",
+        "18-console-aip-arch"
+      ],
+      "files": [
+        {
+          "id": "01-global-agents",
+          "label": "办公体系共同指令",
+          "source_path": "G:\\MyPrograms\\办公体系\\AGENTS.md",
+          "snapshot_file": "snapshots/v1.3.0/01-global-agents.md",
+          "bytes": 10520,
+          "sha256": "1dfe33f34a814bc8f7657aec61cf5155e020389f549cc19232aeebecbec584bb"
+        },
+        {
+          "id": "02-secretariat-agents",
+          "label": "秘书处共同指令",
+          "source_path": "G:\\MyPrograms\\办公体系\\秘书处\\AGENTS.md",
+          "snapshot_file": "snapshots/v1.3.0/02-secretariat-agents.md",
+          "bytes": 7730,
+          "sha256": "9ffde4e12885c5eda5fd141c2235674cf1d85fc841a35257fc1bb94eb4ddddd2"
+        },
+        {
+          "id": "03-office-hall-agents",
+          "label": "办公厅秘书本岗指令",
+          "source_path": "G:\\MyPrograms\\办公体系\\秘书处\\办公厅秘书\\AGENTS.md",
+          "snapshot_file": "snapshots/v1.3.0/03-office-hall-agents.md",
+          "bytes": 5511,
+          "sha256": "9594d4512a22de9b180ceac7b610fa91177b0b1eed4a298e2a8efa0b8edbca8a"
+        },
+        {
+          "id": "04-skill-research",
+          "label": "常青树① research",
+          "source_path": "G:\\MyPrograms\\办公体系\\秘书处\\.agents\\skills\\research\\SKILL.md",
+          "snapshot_file": "snapshots/v1.3.0/04-skill-research.md",
+          "bytes": 5893,
+          "sha256": "65ca96b608e01ad63ec40a6d4b3bd881a2b2d1875c461882ac489d1c955d8c3e"
+        },
+        {
+          "id": "05-skill-decision",
+          "label": "常青树② secretary-decision-and-delivery",
+          "source_path": "G:\\MyPrograms\\办公体系\\秘书处\\.agents\\skills\\secretary-decision-and-delivery\\SKILL.md",
+          "snapshot_file": "snapshots/v1.3.0/05-skill-decision.md",
+          "bytes": 6831,
+          "sha256": "0db482a8d5c0ae55e5eab531db76adf894ea05b7e74c16260d368f441276fe3d"
+        },
+        {
+          "id": "06-skill-exec-pr",
+          "label": "常青树③ multi-agent-execution-and-pr",
+          "source_path": "G:\\MyPrograms\\办公体系\\秘书处\\.agents\\skills\\multi-agent-execution-and-pr\\SKILL.md",
+          "snapshot_file": "snapshots/v1.3.0/06-skill-exec-pr.md",
+          "bytes": 7779,
+          "sha256": "2748effa5b5129340fbd59d787e0bdb0867fdd1665ca1bda0083f874d9f4507f"
+        },
+        {
+          "id": "07-skill-product",
+          "label": "常青树④ product-iteration-and-release",
+          "source_path": "G:\\MyPrograms\\办公体系\\秘书处\\.agents\\skills\\product-iteration-and-release\\SKILL.md",
+          "snapshot_file": "snapshots/v1.3.0/07-skill-product.md",
+          "bytes": 4319,
+          "sha256": "5ff16e347b0c2f2c3594d07ba8aaff4287ac6a26a0483cb1b74654ea60799372"
+        },
+        {
+          "id": "08-skill-observe",
+          "label": "常青树⑤ observe-and-evolve",
+          "source_path": "G:\\MyPrograms\\办公体系\\秘书处\\.agents\\skills\\observe-and-evolve\\SKILL.md",
+          "snapshot_file": "snapshots/v1.3.0/08-skill-observe.md",
+          "bytes": 4716,
+          "sha256": "cd89d8ce09c2a2af0aea9f27084cb59f80e4a9ac4068e6c861690c11e12c94c8"
+        },
+        {
+          "id": "09-skill-hygiene",
+          "label": "常青树⑥ workspace-and-context-hygiene",
+          "source_path": "G:\\MyPrograms\\办公体系\\秘书处\\.agents\\skills\\workspace-and-context-hygiene\\SKILL.md",
+          "snapshot_file": "snapshots/v1.3.0/09-skill-hygiene.md",
+          "bytes": 5506,
+          "sha256": "fdb359dd7944b5e145762cebde3dc70781bccdd5aeb5ca8b5c4e5f562e0a107d"
+        },
+        {
+          "id": "10-skill-contract",
+          "label": "办公厅专属·商业级生产合同起草",
+          "source_path": "G:\\MyPrograms\\办公体系\\秘书处\\办公厅秘书\\.agents\\skills\\commercial-contract-drafting\\SKILL.md",
+          "snapshot_file": "snapshots/v1.3.0/10-skill-contract.md",
+          "bytes": 7283,
+          "sha256": "1231a4dd797410872c58398be2632ccc4f6f446b81b8b0cbd14972450fa8c347"
+        },
+        {
+          "id": "11-skill-infra-ops",
+          "label": "办公厅专属·基础设施运维红线",
+          "source_path": "G:\\MyPrograms\\办公体系\\秘书处\\办公厅秘书\\.agents\\skills\\office-hall-infra-ops\\SKILL.md",
+          "snapshot_file": "snapshots/v1.3.0/11-skill-infra-ops.md",
+          "bytes": 4356,
+          "sha256": "b48351be4c67a1f0a425d3698347bbeb463698dc6ed427a8d1c54292f1bbe0f3"
+        },
+        {
+          "id": "12-os-office-hall-agents",
+          "label": "OfficeOS 单根·办公厅母机 AGENTS",
+          "source_path": "G:\\OfficeOS\\sys\\apps\\office-hall\\AGENTS.md",
+          "snapshot_file": "snapshots/v1.3.0/12-os-office-hall-agents.md",
+          "bytes": 2968,
+          "sha256": "503b5b3ae743d807060e1d606a5cc07e7a08c0a1c5aac06a2710ce3fe8c84c2e"
+        },
+        {
+          "id": "13-os-office-hall-skill",
+          "label": "OfficeOS 单根·办公厅母机 SKILL",
+          "source_path": "G:\\OfficeOS\\sys\\apps\\office-hall\\SKILL.md",
+          "snapshot_file": "snapshots/v1.3.0/13-os-office-hall-skill.md",
+          "bytes": 6867,
+          "sha256": "c60e5e451de437e07f59c233df7b60298c2199530f8ec6cf514742fe7d6c9aac"
+        },
+        {
+          "id": "14-console-agents",
+          "label": "OfficeOS 总控制台专属 AGENTS",
+          "source_path": "G:\\MyPrograms\\办公体系\\秘书处\\办公厅秘书\\维护\\OfficeOS总控台专属包\\AGENTS.md",
+          "snapshot_file": "snapshots/v1.3.0/14-console-agents.md",
+          "bytes": 4039,
+          "sha256": "460c50e82739db6982eb78bdbe68675a22741999ec2c9b27e2ce1823b6bb4a7c"
+        },
+        {
+          "id": "15-console-skill-tick",
+          "label": "总控制台技能① os-console-tick",
+          "source_path": "G:\\MyPrograms\\办公体系\\秘书处\\办公厅秘书\\维护\\OfficeOS总控台专属包\\.agents\\skills\\os-console-tick\\SKILL.md",
+          "snapshot_file": "snapshots/v1.3.0/15-console-skill-tick.md",
+          "bytes": 4213,
+          "sha256": "bebe6248518f1896ffc366bb3f99c4df9692b639c7748c9ecdb5a3c0392d5c96"
+        },
+        {
+          "id": "16-console-skill-dispatch",
+          "label": "总控制台技能② os-dispatch-and-verify",
+          "source_path": "G:\\MyPrograms\\办公体系\\秘书处\\办公厅秘书\\维护\\OfficeOS总控台专属包\\.agents\\skills\\os-dispatch-and-verify\\SKILL.md",
+          "snapshot_file": "snapshots/v1.3.0/16-console-skill-dispatch.md",
+          "bytes": 5292,
+          "sha256": "61196d012a50cbdd44b82be867570dc062b7902352081b35ae27e1923efb885d"
+        },
+        {
+          "id": "17-console-skill-recovery",
+          "label": "总控制台技能③ os-console-recovery",
+          "source_path": "G:\\MyPrograms\\办公体系\\秘书处\\办公厅秘书\\维护\\OfficeOS总控台专属包\\.agents\\skills\\os-console-recovery\\SKILL.md",
+          "snapshot_file": "snapshots/v1.3.0/17-console-skill-recovery.md",
+          "bytes": 2765,
+          "sha256": "7bb56367d465fe57d8e3d9de19630679a3add33016361ff248973dc018585a17"
+        },
+        {
+          "id": "18-console-aip-arch",
+          "label": "OfficeOS 总控制台 AIP 架构设计",
+          "source_path": "G:\\MyPrograms\\办公体系\\秘书处\\办公厅秘书\\维护\\OfficeOS总控台专属包\\AIP架构设计.md",
+          "snapshot_file": "snapshots/v1.3.0/18-console-aip-arch.md",
+          "bytes": 7003,
+          "sha256": "baf6bce3f497b265665a3ef37b772d016cbcf2f1d5f51c8c9a8cae0466f735de"
         }
       ]
     }
