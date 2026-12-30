@@ -4,7 +4,7 @@ AIP Boot 使用与 Spring Boot 类似的装配方式。应用声明流程并提�
 
 ## 在 4060 上远程开发和测试
 
-从 2060 的 Windows 终端通过 SSH 登录 4060。所有 Linux 编译和测试均在 4060 的 Ubuntu 环境中执行，禁止使用 2060 WSL。下文的 Linux 命令均在远程终端中执行。
+在终端执行 `ssh 4060`。下文命令使用 Ubuntu、Bash 和 Go 1.25 或更高版本。
 
 ## 设置应用目录和临时目录
 
@@ -91,6 +91,7 @@ stages:
     next: worker
   - id: worker
     mode: fanout
+    keep_artifacts: true
     station: stations/worker
     report: product.md
 ```
@@ -199,11 +200,11 @@ Agent 和命令行 Judge 统一使用 `ProcessCommand`，设置 `WaitDelay = 3 *
 
 ## 使用 aipboot 命令行工具
 
-以下命令适用于 4060 上的 Ubuntu。使用 DebugKit 提交 `36699ee` 和同级目录中的 office-contract。在 DebugKit 根目录执行 `go build -o /tmp/aipboot ./cmd/aipboot`，再执行 `export PATH="/tmp:$PATH"`。
+按[快速上手](04-快速上手-5分钟搭建第一个AIP.md)准备源码。以下命令适用于 4060 上的 Ubuntu。使用 DebugKit 提交 `36699ee` 和同级目录中的 office-contract。在 DebugKit 根目录执行 `go build -o /tmp/aipboot ./cmd/aipboot`，再执行 `export PATH="/tmp:$PATH"`。
 
 ### 检查配置并导出图谱
 
-`aipboot check <aip-dir>` 和 `aipboot graph <aip-dir>` 只接收包含 aip.yaml 的目录。v0.5 的 `check` 和 `graph` 通过 `aipboot.Check` 与 `run` 共用配置加载、编译和运行图安装逻辑。三条命令均检查跨文件循环引用和阶段路由循环，只有 `run` 执行任务。检查结果包括所有图的节点总数和子图数。导出命令将完整的 DebugKit 图写入标准输出。
+`aipboot check <aip-dir>` 和 `aipboot graph <aip-dir>` 只接收应用目录，优先读取 `aip.yaml`，缺失时读取 `aip.json`。v0.5 的 `check` 和 `graph` 通过 `aipboot.Check` 与 `run` 共用配置加载、编译和运行图安装逻辑。三条命令均检查跨文件循环引用和阶段路由循环，只有 `run` 执行任务。检查结果包括所有图的节点总数和子图数。导出命令将完整的 DebugKit 图写入标准输出。
 
 ```bash
 aipboot check aipboot/examples/agent-maker
@@ -235,7 +236,7 @@ aipboot run <aip-dir> --input FILE --work DIR --cmd TEMPLATE [--judge-cmd CMD]
 | `--cmd` | 必填。通过 /bin/sh -ec 执行。用双引号括住路径占位符。{input}、{task}、{report}、{station}、{skills} 分别表示工位输入、任务文件、报告文件、工位目录和技能目录。 |
 | `--judge-cmd` | 可选。例如 `--judge-cmd './judge.sh'`。评审程序从标准输入读取报告，向标准输出写入 JSON，例如 `{"pass":false,"reason":"缺少附件"}`。pass 必须为布尔值。 |
 
-在任意目录执行以下示例。示例将同一份 JSON 复制到业务报告和 review.json，验证文件传递。实际使用时，执行器应根据工位任务生成相应的报告。
+在新建的空目录中执行以下示例。示例将同一份 JSON 复制到业务报告和 review.json，验证文件传递。实际使用时，执行器应根据工位任务生成相应的报告。
 
 ```bash
 mkdir -p demo/stations/{draft,edit}
@@ -324,3 +325,7 @@ cat "$out/run"/result-*.md
 ```
 
 从 `spot-check` 归档中取得 `AGENTS.md` 和 `skills/doc-check/SKILL.md`，保留相对目录结构。对照 `release.md` 核对样本与换算结论。编写工位指令时，请参阅[提示词架构与编写方法论](05-提示词架构与编写方法论.md)。
+
+## 相关文档
+
+[开发站总览](00-README-开发站总览.md) · [① SDK](01-OfficeOS-SDK核心契约手册.md) · [① DebugKit](02-DebugKit内核与探针开发手册.md) · [快速上手](04-快速上手-5分钟搭建第一个AIP.md) · [④ 提示词](05-提示词架构与编写方法论.md) · [③ 前端实时框架（规划中）](06-AIP前端实时框架架构边界.md)

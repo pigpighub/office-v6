@@ -1,6 +1,6 @@
-# README-开发站总览
+# 开发站总览
 
-OfficeOS SDK 与 AIP Boot 开发者手册 v1.7
+OfficeOS SDK 与 AIP Boot 开发者手册 v1.8
 
 管理站负责应用登记、版本和运行管理。生产站面向业务人员，提供任务输入、执行和结果查看。开发站面向开发者和 AI Agent，承载 **SDK、前后端框架、提示词编写方法论**与真机运行示例。
 
@@ -55,4 +55,4 @@ OfficeOS SDK 与 AIP Boot 开发者手册 v1.7
 
 ## 选择本地模块
 
-下文源码路径相对于 `G:\MyPrograms\pigpighub`。`debugkit` 和 `debugkit-wt-aipboot` 都声明了 `agi.local/debugkit`。内核示例参考前者，流水线示例使用后者。一个 Go 主模块只指定其中一个替换目录。
+在 4060 上使用同级目录 `debugkit-wt-aipboot`（`feat/aipboot`，`36699ee`）和 `office-contract`。前者声明模块 `agi.local/debugkit`。请参阅[快速上手](04-快速上手-5分钟搭建第一个AIP.md)。
