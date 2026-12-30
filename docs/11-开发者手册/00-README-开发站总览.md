@@ -1,6 +1,6 @@
 # 开发站总览
 
-OfficeOS SDK 与 AIP Boot 开发者手册 v1.8
+OfficeOS SDK 与 AIP Boot 开发者手册 v1.9
 
 管理站负责应用登记、版本和运行管理。生产站面向业务人员，提供任务输入、执行和结果查看。开发站面向开发者和 AI Agent，承载 **SDK、前后端框架、提示词编写方法论**与真机运行示例。
 
@@ -13,7 +13,7 @@ OfficeOS SDK 与 AIP Boot 开发者手册 v1.8
 
 ## factory-v2 真机试产基准
 
-4060 上的前四单真机实产记录如下。示例位于 `aipboot/examples/factory-v2`。
+4060 上的前五单真机实产记录如下。示例位于 `aipboot/examples/factory-v2`。
 
 | 订单 | 业务形态 | 总耗时 | 实测结果 |
 | --- | --- | ---: | --- |
@@ -21,6 +21,11 @@ OfficeOS SDK 与 AIP Boot 开发者手册 v1.8
 | `mdlint` | Markdown 规范检查器 | 5 分 54 秒 | 原生归档合编，正反样本全过 |
 | `metricbox` | 持久化 HTTP 指标微服务 | 11 分 18 秒 | 自动总装 1.27 秒，12 路并发写入 + 重启恢复通过 |
 | `envdiff` | 发布前配置校验 CLI | 4 分 5 秒 | 原生 `run.sh` + `aipboot-v0.4`，一次通过，零自审误退 |
+| `coalrule` | 工业告警规则引擎 | 8 分 51 秒 | 57 项断言全部通过，原生进程退出码为 0 |
+
+### AIP Boot v0.6 返工路径
+
+4060 使用 `aipboot-v0.6 graph` 导出 `factory-v2`，确认主图包含两条返工边。总装检查失败时，`check → build` 重新构建。验收未通过时，`qa → build` 重新构建后再次执行总装检查和验收。两条边各允许返工 1 次。`run.sh` 只调用一次 `aipboot run`，已移除外层复跑循环。
 
 ## agent-maker 真机运行记录
 

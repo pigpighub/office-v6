@@ -1,6 +1,6 @@
 # AIP-Boot框架开发者手册
 
-AIP Boot 使用与 Spring Boot 类似的装配方式。应用声明流程并提供执行器，框架读取配置、注册组件、编译运行图并安装到 DebugKit。导入路径为 `agi.local/debugkit/aipboot`。下文对应 `debugkit-wt-aipboot/aipboot` 的 AIP Boot v0.5 源码（提交 `36699ee`）。
+AIP Boot 使用与 Spring Boot 类似的装配方式。应用声明流程并提供执行器，框架读取配置、注册组件、编译运行图并安装到 DebugKit。导入路径为 `agi.local/debugkit/aipboot`。下文对应 `debugkit-wt-aipboot/aipboot` 的 AIP Boot v0.6 源码（提交 `6d8f5b2`）。
 
 ## 在 4060 上远程开发和测试
 
@@ -65,7 +65,7 @@ stages:
 
 ### 使用 use 引用子函数
 
-以下配置来自 `examples/factory-v2/aip.yaml`。主流程先执行 build，再执行 gate。
+以下配置来自 `examples/factory-v2/aip.yaml`。v0.6 将构建、总装检查和验收放在同一张运行图中。`run.sh` 调用一次 `aipboot run`。框架根据 `assembly.json` 和 `acceptance.json` 的裁决结果执行 `check → build` 或 `qa → build`。两条返工边分别计数。
 
 ```yaml
 id: factory-v2
@@ -73,9 +73,21 @@ entry: build
 stages:
   - id: build
     use: workflows/parallel-build.yaml
-    next: gate
-  - id: gate
-    use: workflows/qa-gate.yaml
+    next: check
+  - id: check
+    station: stations/check
+    lifecycle: direct
+    report: assembly.json
+    on_pass: qa
+    on_rework: build
+    max_rework: 1
+  - id: qa
+    station: stations/qa
+    lifecycle: report_signoff
+    report: acceptance.json
+    on_pass: done
+    on_rework: build
+    max_rework: 1
 ```
 
 将以下内容保存到 `workflows/parallel-build.yaml`。foreman 输出任务列表，worker 为每项任务分别生成报告。
@@ -96,22 +108,6 @@ stages:
     report: product.md
 ```
 
-将以下内容保存到 `workflows/qa-gate.yaml`。
-
-```yaml
-id: qa-gate
-entry: check
-stages:
-  - id: check
-    station: stations/check
-    lifecycle: direct
-    next: qa
-  - id: qa
-    station: stations/qa
-    lifecycle: report_signoff
-    report: acceptance.md
-```
-
 `LoadSpec` 相对于当前配置文件解析 `use`。例如，在 `workflows/parallel-build.yaml` 中继续调用同目录的子函数时，填写 `use: prepare.yaml`，并在该目录创建包含 `id`、`entry` 和 `stages` 的 prepare.yaml。例如，子文件声明 `station: stations/worker` 时，优先使用 `workflows/stations/worker`。该路径不存在时，回退到入口目录下的 `stations/worker`。如果前者存在但缺少 `AGENTS.md`，配置校验失败。
 
 - 使用相对路径。省略 `mode` 或设置为 `subgraph`。同一阶段不能同时配置 `station`、`branches` 或内联 `subgraph`。
@@ -130,13 +126,13 @@ stages:
 
 `next` 与 `on_pass` 互斥。普通前向路径禁止成环。`done` 为保留结束标识。并行和子图阶段在内部工位设置生命周期。
 
-配置 `on_rework` 时，不能使用 `mode: fanout` 或 `lifecycle: direct`。未启用 Judge 时，业务报告必须包含布尔字段 `pass`。例如，`{"pass":false}` 表示返工，`{"pass":true}` 表示通过。JSON 格式错误、字段缺失、值为 `null` 或字符串时，阶段执行失败。启用 Judge 后，框架读取 Judge 返回的布尔字段 `pass`。
+配置 `on_rework` 时，不能使用 `mode: fanout` 。未启用 Judge 时，业务报告必须包含布尔字段 `pass`。例如，`{"pass":false}` 表示返工，`{"pass":true}` 表示通过。JSON 格式错误、字段缺失、值为 `null` 或字符串时，阶段执行失败。启用 Judge 后，框架读取 Judge 返回的布尔字段 `pass`。
 
 ## 选择 Agent 小周期
 
 `aipboot.Open(dir, runner, opts)` 要求提供 `AgentRunner`。`Run(context.Context, AgentRequest) error` 负责实际执行。`app.Run(ctx, input)` 接收字节串并返回输出字节串和错误。需要访问内核时调用 `app.Runtime()`。
 
-- `direct` 调用执行器一次，向下游传递 `TaskBrief.Content`。适用于执行操作后继续传递原任务。
+- `direct` 调用执行器一次，跳过自审。未配置 `on_rework` 时，向下游传递 `TaskBrief.Content`。
 - `report_signoff` 为默认值。设置 `report` 为本地相对文件名，避开 `task.md`。框架读取非空报告，在启用 `judge: true` 时调用 `Options.Judge`，随后发起独立审查。审查请求的 `ForkFrom` 指向原工作目录，执行器向新的 `ReportPath` 写入 `{"pass":true}` 或 `{"pass":false,"reason":"缺少依据"}`。当前实现直接调用 `inspect`，省略 `self_review` 仍会审查。
 - 自定义周期通过 `Options.Lifecycles` 注册，再在工位设置 `lifecycle: custom`。内置名称由框架保留。下例在任务末尾追加感叹号，直接生成输出。代码放在已导入 `context`、`os`、`path/filepath` 和 `aipboot` 且持有 `runner` 的函数中。
 
@@ -176,7 +172,12 @@ app, err := aipboot.Open(".", runner, aipboot.Options{
 
 ### 保存 direct 工位的报告
 
-使用 `aipboot` 命令行工具时，可在 `lifecycle: direct` 所在工位设置 `report: result.md`。执行器成功写入 `ReportPath` 后，如需长期保存，请在执行器返回前将报告复制到工作目录外。未生成报告时，工位仍可成功完成。下游始终收到原任务书内容。
+从 v0.6 开始，确定性工位可在 `direct` 中配置 `on_rework`。框架只裁决一次，跳过工位内部重写。
+
+- 配置 `report` 时，工位必须写入非空报告。默认按报告中的布尔字段 `pass` 路由。通过时将报告传给下游，返工时将报告传给返工目标。设置 `judge: true` 后，由 `Options.Judge` 裁决报告，驳回时返回裁决原因。
+- 省略 `report` 时，设置 `judge: true` 并提供 `Options.Judge`。执行器成功返回后，Judge 读取原任务书。通过时传递原任务书，驳回时将原因传给返工目标。
+
+未配置 `on_rework` 时，可在 `lifecycle: direct` 所在工位设置 `report: result.md`。执行器成功写入 `ReportPath` 后，如需长期保存，请在执行器返回前将报告复制到工作目录外。未生成报告时，工位仍可成功完成。下游始终收到原任务书内容。
 
 ## 使用 ExecAgentRunner 调用命令行工具
 
@@ -210,7 +211,7 @@ Agent 和命令行 Judge 统一使用 `ProcessCommand`，设置 `WaitDelay = 3 *
 aipboot check aipboot/examples/agent-maker
 # agent-maker OK nodes=4 subgraphs=0
 aipboot check aipboot/examples/factory-v2
-# factory-v2 OK nodes=6 subgraphs=2
+# factory-v2 OK nodes=7 subgraphs=1
 aipboot graph aipboot/examples/agent-maker > agent-maker.json
 head -c 55 agent-maker.json
 ```
@@ -221,7 +222,7 @@ head -c 55 agent-maker.json
 {"GraphID":"agent-maker","Root":"main","Graphs":{"main"
 ```
 
-在[开发站](https://dev.cnalzsy.top/#pipeline)选择 agent-maker 查看返工路径。最多返工 2 次，第 3 次触发 `$trip.qa`。选择 factory-v2 查看 build 和 gate 引用的 main.0 和 main.1。
+在[开发站](https://dev.cnalzsy.top/#pipeline)选择 agent-maker 查看返工路径。最多返工 2 次，第 3 次触发 `$trip.qa`。选择 factory-v2 查看 `build` 引用的 `main.0` 和两条返回 `build` 的返工边。
 
 ### 运行应用
 

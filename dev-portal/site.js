@@ -36,7 +36,7 @@ async function loadDocs(){
        if(target.origin === 'https://docs.invalid'){
          const key = decodeURIComponent(target.pathname.slice('/docs/'.length))
          if (key.startsWith('11-') && Object.hasOwn(docs,key) && !target.hash) {
-           if (path === 'README.md') link.textContent = '开发站 · OfficeOS SDK 与 AIP Boot 开发者手册 v1.8'
+           if (path === 'README.md') link.textContent = '开发站 · OfficeOS SDK 与 AIP Boot 开发者手册 v1.9'
            link.href = '#doc-'+key.split('/').pop().slice(0,2)
            continue
          }
