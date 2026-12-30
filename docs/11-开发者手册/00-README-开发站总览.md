@@ -1,6 +1,6 @@
 # README-开发站总览
 
-OfficeOS SDK 与 AIP Boot 开发者手册 v1.4
+OfficeOS SDK 与 AIP Boot 开发者手册 v1.5
 
 管理站负责应用登记、版本和运行管理。生产站面向业务人员，提供任务输入、执行和结果查看。开发站面向开发者和 AI Agent，承载 **SDK、前后端框架、提示词编写方法论**与真机运行示例。
 

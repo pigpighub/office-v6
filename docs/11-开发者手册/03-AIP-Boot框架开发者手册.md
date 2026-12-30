@@ -1,12 +1,12 @@
 # AIP-Boot框架开发者手册
 
-AIP Boot 使用与 Spring Boot 类似的装配方式。应用声明流程并提供执行器，框架读取配置、注册组件、编译运行图并安装到 DebugKit。导入路径为 `agi.local/debugkit/aipboot`。下文对应 `debugkit-wt-aipboot/aipboot` 的本地源码。
+AIP Boot 使用与 Spring Boot 类似的装配方式。应用声明流程并提供执行器，框架读取配置、注册组件、编译运行图并安装到 DebugKit。导入路径为 `agi.local/debugkit/aipboot`。下文对应 `debugkit-wt-aipboot/aipboot`  的 AIP Boot v0.4 源码（提交 c987ea7）。
 
 ## 在 4060 上远程开发和测试
 
 从 2060 的 Windows 终端通过 SSH 登录 4060。所有 Linux 编译和测试均在 4060 的 Ubuntu 环境中执行，禁止使用 2060 WSL。下文的 Linux 命令均在远程终端中执行。
 
-## 排查运行失败问题（AIP Boot v0.3）
+## 排查运行失败问题
 
 运行失败时，框架自动将本次运行中各工位的工作目录保留到 `<run_dir>/failed/<stage-id>-attempt-<n>/`，包括已成功的工位。编号从 1 开始，已有同名目录时使用下一个可用编号。运行成功后，框架清理临时工作目录。
 
@@ -115,11 +115,13 @@ stages:
 | --- | --- |
 | 串行 | 用 `next` 指向下一阶段，最后一个阶段省略该字段 |
 | 并行 | 使用 `mode: parallel` 和 `branches`。分支由框架汇合，分支内部省略 `next`、`on_pass` 和 `on_rework` |
-| 动态拆分 | 使用 `mode: fanout`，由前一阶段输出 JSON 数组，例如 `["x","y","z"]`。每个元素对应一次处理，参考 `boot_test.go` 的 `TestFanout` |
+| 动态拆分 | 使用 `mode: fanout`，由前一阶段输出 JSON 数组，例如 `["x","y","z"]`。每个元素对应一次处理。
 | 返工 | 用 `on_pass` 指定通过路径，`on_rework` 指回能再次到达本阶段的工位，同时设置正整数 `max_rework`。超限时 `Run` 返回 `aipboot.ErrTrip` |
 | 超时 | 使用 `timeout: 30s` 等正时长，执行器应响应上下文取消 |
 
 `next` 与 `on_pass` 互斥。普通前向路径禁止成环。`done` 为保留结束标识。并行和子图阶段在内部工位设置生命周期。
+
+配置 `on_rework` 时，不能使用 `mode: fanout` 或 `lifecycle: direct`。未启用 Judge 时，业务报告必须包含布尔字段 `pass`。例如，`{"pass":false}` 表示返工，`{"pass":true}` 表示通过。JSON 格式错误、字段缺失、值为 `null` 或字符串时，阶段执行失败。启用 Judge 后，框架读取 Judge 返回的布尔字段 `pass`。
 
 ## 选择 Agent 小周期
 
@@ -141,17 +143,29 @@ app, err := aipboot.Open(".", runner, aipboot.Options{
 
 `MaxRetries` 为零时允许两次重写。空报告会触发补写，审查失败时执行器从 `ExtraPrompt` 取得修改意见。阶段内部重写次数和流程的 `max_rework` 分别计数。
 
-## 配置工位产物和自审范围（v0.2）
+## 配置工位产物和自审范围
 
 在需要保留产物的工位设置 `keep_artifacts: true`。例如，`factory-v2/workflows/parallel-build.yaml` 为并行执行的 `worker` 工位启用了自动归档。
 
-工位执行成功后，框架将工作目录中的普通文件复制到运行目录的 `artifacts/<工位 ID>/` 下。每次执行使用独立的子目录。归档时跳过根目录中的 `task.md`、`.git` 和 `.aipboot`。下游执行器通过 `AgentRequest.Artifacts` 获取本次运行已归档文件的绝对路径。`ExecAgentRunner` 将路径列在输入文件的 `Upstream artifacts` 部分。
+工位通过且无需返工后，框架将工作目录中的普通文件复制到运行目录的 `artifacts/<工位 ID>/` 下。每次执行使用独立的子目录。归档时跳过根目录中的 `task.md`、`.git` 和 `.aipboot`。下游执行器通过 `AgentRequest.Artifacts` 获取当前输入对应的上游归档文件的绝对路径。`ExecAgentRunner` 将路径列在输入文件的 `Upstream artifacts` 部分。
+
+框架按执行实例和输出端口关联报告和产物。即使并行工位输出的报告内容相同，下游也只接收当前输入对应的文件。驳回的草稿不进入正式归档，也不发布为正式报告。
+
+根目录中的 `.git` 为文件时，框架跳过该文件并继续遍历同级文件。对于需要归档的报告，框架检查归档清单是否包含指定的报告路径。报告缺失时，框架删除本次不完整的归档并返回错误。
+
+### 配置报告路径
+
+将 `report` 设置为工作目录内的相对文件路径，例如 `output/result.md`。路径清理后不得指向当前目录、`task.md`、`.aipboot` 或后两者的子路径。启用归档时还须避开根目录的 `.git` 及其子路径。报告必须是普通文件。框架在签核时再次读取报告，内容发生变化时返回错误。
+
+### 使用 Fork 自审
+
+框架在独立的自审目录中保存原任务快照 `task.md`（`TaskBrief.Path`）。通过 `ReviewSource` 读取待审报告副本（.aipboot/candidate.md），通过 `ForkFrom` 查看原工位实际交付目录。仅将审查结论写入自审目录的 `review.json`（`ReportPath`）。
 
 `report_signoff` 发起自审时，框架将本工位的 `AGENTS.md` 原文附加到审查提示词中。审查仅依据本工位规定的职责和交付物。例如，拆单工位负责提交任务清单，审查时不得要求该工位提交下游开发工位负责的源码。
 
 ### 保存 direct 工位的报告
 
-使用 `aipboot` 命令行工具时，可在 `lifecycle: direct` 所在工位设置 `report: result.md`。执行器成功写入 `ReportPath` 后，命令行工具将报告复制到运行目录的 `report-*` 子目录，并在日志中输出保存路径。未生成报告时，工位仍可成功完成。下游始终收到原任务书内容。
+使用 `aipboot` 命令行工具时，可在 `lifecycle: direct` 所在工位设置 `report: result.md`。执行器成功写入 `ReportPath` 后，如需长期保存，请在执行器返回前将报告复制到工作目录外。未生成报告时，工位仍可成功完成。下游始终收到原任务书内容。
 
 ## 使用 ExecAgentRunner 调用命令行工具
 
@@ -167,17 +181,15 @@ runner := aipboot.ExecAgentRunner{Command: []string{"cp", "{input}", "{report}"}
 
 参数中的 `{input}`、`{task}`、`{report}`、`{station}` 和 `{skills}` 分别替换为上下文文件、任务文件、报告文件、工位目录和技能目录的路径。程序名不参与替换。
 
-当 `req.Timeout > 0` 时，执行器为本次调用设置超时。父上下文取消或超时后，Linux 使用 SIGKILL 终止命令所在的进程组，其他平台使用 Go 默认的命令取消行为。执行器返回上下文错误。
+Agent 和命令行 Judge 统一使用 `ProcessCommand`，设置 `WaitDelay = 3 * time.Second`，限制上下文取消后的进程等待时间和进程退出后的管道等待时间。当 `req.Timeout > 0` 时，执行器为本次调用设置超时。父上下文取消或超时后，Linux 使用 SIGKILL 终止命令所在的进程组，其他平台使用 Go 默认的命令取消行为。执行器返回上下文错误。
 
-## 运行零 Token 测试
+## 在 4060 上试用应用
 
-在 Linux 的 `debugkit-wt-aipboot` 根目录执行 `go test -mod=readonly ./aipboot -v`。`TestSerial` 使用报告文件名验证输入传递。`TestMissing` 验证漏写后的重试。`TestReview` 验证审查驳回和修改。`TestDirectAndCustom` 检查执行器调用次数和自定义输出。
+0.x 阶段以开发者手册为活契约。接口、配置或运行行为发生变化时，同步更新手册和对应的提交号。在 4060 上使用实际任务和工位执行器运行应用，核对下游输入、归档文件和最终报告。
 
-在自己的应用中注入[快速上手示例](04-快速上手-5分钟搭建第一个AIP.md)的文件执行器。启用判定时也要注入本地 `JudgeRunner`。测试时同时检查返回错误和最终输出，确保模拟审查报告与业务报告分别写入各自的路径。
+## 使用 aipboot 命令行工具
 
-## 使用 aipboot 命令行工具（v1.2）
-
-以下命令适用于 4060 上的 Ubuntu。使用 DebugKit 提交 `1885367` 和同级目录中的 office-contract。在 DebugKit 根目录执行 `go build -o /tmp/aipboot ./cmd/aipboot`，再执行 `export PATH="/tmp:$PATH"`。
+以下命令适用于 4060 上的 Ubuntu。使用 DebugKit 提交 `c987ea7` 和同级目录中的 office-contract。在 DebugKit 根目录执行 `go build -o /tmp/aipboot ./cmd/aipboot`，再执行 `export PATH="/tmp:$PATH"`。
 
 ### 检查配置并导出图谱
 
@@ -236,12 +248,10 @@ echo '{"pass":true}' > brief.md
 aipboot run . --input brief.md --work out --cmd 'cp "{task}" "{report}"'
 ```
 
-输出示例（耗时和路径随运行环境变化）
+输出示例（仅列出报告和结果路径）
 
 ```text
-station=stations/draft elapsed=5.425983ms report=/tmp/demo/out/report-3061122661/a.md
-station=stations/draft elapsed=3.543908ms report=/tmp/demo/out/report-606885544/review.json
-station=stations/edit elapsed=4.218825ms report=/tmp/demo/out/report-398164780/b.md
-station=stations/edit elapsed=4.232691ms report=/tmp/demo/out/report-2155735741/review.json
+report=/tmp/demo/out/report-3061122661/a.md
+report=/tmp/demo/out/report-398164780/b.md
 result=/tmp/demo/out/result-1749500181.md
 ```
