@@ -129,6 +129,18 @@ app, err := aipboot.Open(".", runner, aipboot.Options{
 
 `MaxRetries` 为零时允许两次重写。空报告会触发补写，审查失败时执行器从 `ExtraPrompt` 取得修改意见。阶段内部重写次数和流程的 `max_rework` 分别计数。
 
+## 配置工位产物和自审范围（v0.2）
+
+在需要保留产物的工位设置 `keep_artifacts: true`。例如，`factory-v2/workflows/parallel-build.yaml` 为并行执行的 `worker` 工位启用了自动归档。
+
+工位执行成功后，框架将工作目录中的普通文件复制到运行目录的 `artifacts/<工位 ID>/` 下。每次执行使用独立的子目录。归档时跳过根目录中的 `task.md`、`.git` 和 `.aipboot`。下游执行器通过 `AgentRequest.Artifacts` 获取本次运行已归档文件的绝对路径。`ExecAgentRunner` 将路径列在输入文件的 `Upstream artifacts` 部分。
+
+`report_signoff` 发起自审时，框架将本工位的 `AGENTS.md` 原文附加到审查提示词中。审查仅依据本工位规定的职责和交付物。例如，拆单工位负责提交任务清单，审查时不得要求该工位提交下游开发工位负责的源码。
+
+### 保存 direct 工位的报告
+
+使用 `aipboot` 命令行工具时，可在 `lifecycle: direct` 所在工位设置 `report: result.md`。执行器成功写入 `ReportPath` 后，命令行工具将报告复制到运行目录的 `report-*` 子目录，并在日志中输出保存路径。未生成报告时，工位仍可成功完成。下游始终收到原任务书内容。
+
 ## 使用 ExecAgentRunner 调用命令行工具
 
 将 `aipboot.ExecAgentRunner{}` 作为 `aipboot.Open` 的第二个参数。默认命令为 `codex exec --skip-git-repo-check --sandbox workspace-write -`。运行前安装并登录 Codex CLI。
