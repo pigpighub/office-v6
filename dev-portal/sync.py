@@ -20,7 +20,7 @@ with tempfile.TemporaryDirectory() as temp:
     index = Path(temp) / 'docs.json'
     index.write_text(json.dumps(pages, ensure_ascii=False), encoding='utf8')
     stage = ssh('mktemp -d /tmp/office-dev.XXXXXXXX')
-    assets = ['index.html', 'style.css', 'site.js', 'marked.umd.js', 'purify.min.js']
+    assets = ['index.html', 'style.css', 'site.js', 'graph.js', 'graphs.json', 'marked.umd.js', 'purify.min.js']
     subprocess.run(['scp', *assets, str(index), host + ':' + stage + '/'], cwd=base, check=True)
     ssh(f'sudo install -d {root} && sudo install -m 644 {stage}/* {root}/ && rm {stage}/* && rmdir {stage}')
 print(len(pages), 'documents')

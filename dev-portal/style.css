@@ -24,3 +24,15 @@ article{overflow:auto;max-height:75vh}
 pre{padding:16px;overflow:auto}
 td,th{border:1px solid #ddd;padding:6px}
 @media(max-width:650px){header{flex-wrap:wrap}nav{order:3;width:100%}.reader{display:block}section{padding:24px}}
+
+#pipeline{margin-top:36px;background:#f3f9fa;padding:24px}
+#pipeline h2{display:inline;margin:0 20px 0 0}
+#pipeline select{font:inherit;padding:6px;border:1px solid #96c7be;border-radius:6px}
+.canvas{overflow:auto;padding:24px 0}
+.flow{display:flex;align-items:center;width:max-content}
+.flow>div{position:relative;min-width:130px;padding:14px;text-align:center;background:white;border:1px solid #80c1b6;border-radius:10px;font-weight:600}
+.flow .flow{margin-top:12px;font-weight:400}
+.flow svg{width:60px;height:40px}
+.loop{padding-bottom:40px}
+.loop .return{position:absolute;top:100%;right:50%;width:190px;overflow:visible}
+#pipeline p{color:#a54716}

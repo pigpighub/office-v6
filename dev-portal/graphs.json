@@ -1,0 +1,378 @@
+{
+  "agent-maker": {
+    "GraphID": "agent-maker",
+    "Root": "main",
+    "Graphs": {
+      "main": {
+        "ID": "main",
+        "Nodes": [
+          {
+            "ID": "author",
+            "Kind": "go",
+            "Target": "aipboot@1",
+            "Inputs": [
+              "in"
+            ],
+            "Outputs": [
+              "out"
+            ],
+            "Config": "6740190cc46c0527611515c5b6e40e9120295d35ea8cb510316ff18e01f7decf",
+            "Grants": null,
+            "Mounts": null,
+            "Join": "",
+            "Sources": null
+          },
+          {
+            "ID": "$trip.qa",
+            "Kind": "go",
+            "Target": "aipboot@1",
+            "Inputs": [
+              "in"
+            ],
+            "Outputs": [
+              "out"
+            ],
+            "Config": "",
+            "Grants": null,
+            "Mounts": null,
+            "Join": "",
+            "Sources": null
+          },
+          {
+            "ID": "qa",
+            "Kind": "go",
+            "Target": "aipboot@1",
+            "Inputs": [
+              "in"
+            ],
+            "Outputs": [
+              "out",
+              "rework"
+            ],
+            "Config": "7f7abf76b8be14fe8855c767fd075b5733324f2fc7c1ac14b4d0b39495c11e70",
+            "Grants": null,
+            "Mounts": null,
+            "Join": "",
+            "Sources": null
+          },
+          {
+            "ID": "spot-check",
+            "Kind": "go",
+            "Target": "aipboot@1",
+            "Inputs": [
+              "in"
+            ],
+            "Outputs": [
+              "out"
+            ],
+            "Config": "ff7453d2e57063e80160c437075e3809e6d702094a9aa35e1b06fdc381862c82",
+            "Grants": null,
+            "Mounts": null,
+            "Join": "",
+            "Sources": null
+          }
+        ],
+        "Edges": [
+          {
+            "ID": "e0",
+            "From": {
+              "Node": "author",
+              "Port": "out"
+            },
+            "To": {
+              "Node": "qa",
+              "Port": "in"
+            },
+            "Loop": ""
+          },
+          {
+            "ID": "e1",
+            "From": {
+              "Node": "qa",
+              "Port": "out"
+            },
+            "To": {
+              "Node": "spot-check",
+              "Port": "in"
+            },
+            "Loop": ""
+          },
+          {
+            "ID": "e2",
+            "From": {
+              "Node": "qa",
+              "Port": "rework"
+            },
+            "To": {
+              "Node": "author",
+              "Port": "in"
+            },
+            "Loop": "qa"
+          }
+        ],
+        "Loops": [
+          {
+            "ID": "qa",
+            "Limit": 3,
+            "Trip": {
+              "Node": "$trip.qa",
+              "Port": "in"
+            }
+          }
+        ]
+      }
+    },
+    "Bindings": {
+      "main": {
+        "Inputs": {
+          "in": [
+            {
+              "Node": "author",
+              "Port": "in"
+            }
+          ]
+        },
+        "Outputs": {
+          "out": [
+            {
+              "Node": "spot-check",
+              "Port": "out"
+            }
+          ],
+          "trip": [
+            {
+              "Node": "$trip.qa",
+              "Port": "out"
+            }
+          ]
+        },
+        "Early": null
+      }
+    },
+    "Assets": null,
+    "Constraints": ""
+  },
+  "factory-v2": {
+    "GraphID": "factory-v2",
+    "Root": "main",
+    "Graphs": {
+      "main": {
+        "ID": "main",
+        "Nodes": [
+          {
+            "ID": "build",
+            "Kind": "graph",
+            "Target": "main.0",
+            "Inputs": [
+              "in"
+            ],
+            "Outputs": [
+              "out"
+            ],
+            "Config": "",
+            "Grants": null,
+            "Mounts": null,
+            "Join": "",
+            "Sources": null
+          },
+          {
+            "ID": "gate",
+            "Kind": "graph",
+            "Target": "main.1",
+            "Inputs": [
+              "in"
+            ],
+            "Outputs": [
+              "out"
+            ],
+            "Config": "",
+            "Grants": null,
+            "Mounts": null,
+            "Join": "",
+            "Sources": null
+          }
+        ],
+        "Edges": [
+          {
+            "ID": "e0",
+            "From": {
+              "Node": "build",
+              "Port": "out"
+            },
+            "To": {
+              "Node": "gate",
+              "Port": "in"
+            },
+            "Loop": ""
+          }
+        ],
+        "Loops": null
+      },
+      "main.0": {
+        "ID": "main.0",
+        "Nodes": [
+          {
+            "ID": "foreman",
+            "Kind": "go",
+            "Target": "aipboot@1",
+            "Inputs": [
+              "in"
+            ],
+            "Outputs": [
+              "out"
+            ],
+            "Config": "ac7f4f7d2c6332d8f0d54fe174b11f1cffe4ff8b3be7d6e6201252f975fa7414",
+            "Grants": null,
+            "Mounts": null,
+            "Join": "",
+            "Sources": null
+          },
+          {
+            "ID": "worker",
+            "Kind": "go",
+            "Target": "aipboot@1",
+            "Inputs": [
+              "in"
+            ],
+            "Outputs": [
+              "out"
+            ],
+            "Config": "9d518fcdfa96ddac6d3a0addcd11c6a96a20c867ae2f669a3b0f79395ae87a12",
+            "Grants": null,
+            "Mounts": null,
+            "Join": "",
+            "Sources": null
+          }
+        ],
+        "Edges": [
+          {
+            "ID": "e0",
+            "From": {
+              "Node": "foreman",
+              "Port": "out"
+            },
+            "To": {
+              "Node": "worker",
+              "Port": "in"
+            },
+            "Loop": ""
+          }
+        ],
+        "Loops": null
+      },
+      "main.1": {
+        "ID": "main.1",
+        "Nodes": [
+          {
+            "ID": "check",
+            "Kind": "go",
+            "Target": "aipboot@1",
+            "Inputs": [
+              "in"
+            ],
+            "Outputs": [
+              "out"
+            ],
+            "Config": "8b64067db13d5ba7e8c034159f3e62eee55ffcbab29c3ad054dac1f67b722ed3",
+            "Grants": null,
+            "Mounts": null,
+            "Join": "",
+            "Sources": null
+          },
+          {
+            "ID": "qa",
+            "Kind": "go",
+            "Target": "aipboot@1",
+            "Inputs": [
+              "in"
+            ],
+            "Outputs": [
+              "out"
+            ],
+            "Config": "03cc2894747bff92d3a764ea74688af5f40a088b9048517230c63282553e794a",
+            "Grants": null,
+            "Mounts": null,
+            "Join": "",
+            "Sources": null
+          }
+        ],
+        "Edges": [
+          {
+            "ID": "e0",
+            "From": {
+              "Node": "check",
+              "Port": "out"
+            },
+            "To": {
+              "Node": "qa",
+              "Port": "in"
+            },
+            "Loop": ""
+          }
+        ],
+        "Loops": null
+      }
+    },
+    "Bindings": {
+      "main": {
+        "Inputs": {
+          "in": [
+            {
+              "Node": "build",
+              "Port": "in"
+            }
+          ]
+        },
+        "Outputs": {
+          "out": [
+            {
+              "Node": "gate",
+              "Port": "out"
+            }
+          ]
+        },
+        "Early": null
+      },
+      "main.0": {
+        "Inputs": {
+          "in": [
+            {
+              "Node": "foreman",
+              "Port": "in"
+            }
+          ]
+        },
+        "Outputs": {
+          "out": [
+            {
+              "Node": "worker",
+              "Port": "out"
+            }
+          ]
+        },
+        "Early": null
+      },
+      "main.1": {
+        "Inputs": {
+          "in": [
+            {
+              "Node": "check",
+              "Port": "in"
+            }
+          ]
+        },
+        "Outputs": {
+          "out": [
+            {
+              "Node": "qa",
+              "Port": "out"
+            }
+          ]
+        },
+        "Early": null
+      }
+    },
+    "Assets": null,
+    "Constraints": ""
+  }
+}

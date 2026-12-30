@@ -150,3 +150,74 @@ runner := aipboot.ExecAgentRunner{Command: []string{"cp", "{input}", "{report}"}
 在 Linux 的 `debugkit-wt-aipboot` 根目录执行 `go test -mod=readonly ./aipboot -v`。`TestSerial` 使用报告文件名验证输入传递。`TestMissing` 验证漏写后的重试。`TestReview` 验证审查驳回和修改。`TestDirectAndCustom` 检查执行器调用次数和自定义输出。
 
 在自己的应用中注入[快速上手示例](04-快速上手-5分钟搭建第一个AIP.md)的文件执行器。启用判定时也要注入本地 `JudgeRunner`。测试时同时检查返回错误和最终输出，确保模拟审查报告与业务报告分别写入各自的路径。
+
+## 使用 aipboot 命令行工具（v1.2）
+
+以下命令适用于 Linux 或 Ubuntu WSL。使用 DebugKit 提交 `0e76969` 和同级目录中的 office-contract。在 DebugKit 根目录执行 `go build -o /tmp/aipboot ./cmd/aipboot`，再执行 `export PATH="/tmp:$PATH"`。
+
+### 检查配置并导出图谱
+
+`aipboot check <aip-dir>` 和 `aipboot graph <aip-dir>` 只接收包含 aip.yaml 的目录。两个命令都读取并编译配置。检查结果包括所有图的节点总数和子图数。导出命令将完整的 DebugKit 图写入标准输出。
+
+```bash
+aipboot check aipboot/examples/agent-maker
+# agent-maker OK nodes=4 subgraphs=0
+aipboot check aipboot/examples/factory-v2
+# factory-v2 OK nodes=6 subgraphs=2
+aipboot graph aipboot/examples/agent-maker > agent-maker.json
+head -c 55 agent-maker.json
+```
+
+输出示例
+
+```text
+{"GraphID":"agent-maker","Root":"main","Graphs":{"main"
+```
+
+在[开发站](https://dev.cnalzsy.top/#pipeline)选择 agent-maker 查看返工路径。最多返工 2 次，第 3 次触发 `$trip.qa`。选择 factory-v2 查看 build 和 gate 引用的 main.0 和 main.1。
+
+### 运行应用
+
+```bash
+aipboot run <aip-dir> --input FILE --work DIR --cmd TEMPLATE [--judge-cmd CMD]
+```
+
+| 参数 | 说明 |
+| --- | --- |
+| `--input` | 必填。指定任务文件。 |
+| `--work` | 必填。指定输出目录。工具自动创建目录，保存报告副本和最终结果。 |
+| `--cmd` | 必填。通过 /bin/sh -ec 执行。用双引号括住路径占位符。{input}、{task}、{report}、{station}、{skills} 分别表示工位输入、任务文件、报告文件、工位目录和技能目录。 |
+| `--judge-cmd` | 可选。例如 `--judge-cmd './judge.sh'`。评审程序从标准输入读取报告，向标准输出写入 JSON，例如 `{"pass":false,"reason":"缺少附件"}`。pass 必须为布尔值。 |
+
+在任意目录执行以下示例。示例将同一份 JSON 复制到业务报告和 review.json，验证文件传递。实际使用时，执行器应根据工位任务生成相应的报告。
+
+```bash
+mkdir -p demo/stations/{draft,edit}
+cd demo || exit 1
+echo draft > stations/draft/AGENTS.md
+echo edit > stations/edit/AGENTS.md
+cat > aip.yaml <<'EOF'
+id: demo
+entry: a
+stages:
+  - id: a
+    station: stations/draft
+    report: a.md
+    next: b
+  - id: b
+    station: stations/edit
+    report: b.md
+EOF
+echo '{"pass":true}' > brief.md
+aipboot run . --input brief.md --work out --cmd 'cp "{task}" "{report}"'
+```
+
+输出示例（耗时和路径随运行环境变化）
+
+```text
+station=stations/draft elapsed=5.425983ms report=/tmp/demo/out/report-3061122661/a.md
+station=stations/draft elapsed=3.543908ms report=/tmp/demo/out/report-606885544/review.json
+station=stations/edit elapsed=4.218825ms report=/tmp/demo/out/report-398164780/b.md
+station=stations/edit elapsed=4.232691ms report=/tmp/demo/out/report-2155735741/review.json
+result=/tmp/demo/out/result-1749500181.md
+```
