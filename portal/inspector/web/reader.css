@@ -5,6 +5,18 @@ header nav a { color: var(--muted); font-weight: 500 }
 header nav a:hover { color: var(--blue) }
 header .brand { color: var(--ink); font-size: 19px; font-weight: 650 }
 #example-link { display: none }
+#aip-catalog { margin: -4px 0 16px; font-size: 14px }
+#aip-catalog summary { display: list-item; list-style: disclosure-closed inside; width: fit-content;
+  font-weight: 600; color: var(--blue) }
+#aip-catalog[open] summary { list-style-type: disclosure-open }
+#aip-catalog div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr));
+  gap: 8px; margin-top: 10px }
+#aip-catalog button { display: block; text-align: left; border: 1px solid var(--line); border-radius: 8px;
+  padding: 8px 14px; font-weight: 600; color: var(--ink); overflow-wrap: anywhere }
+#aip-catalog small { display: block; font-size: 12px; font-weight: 400; color: var(--muted) }
+#aip-catalog button:hover, #aip-catalog button[aria-pressed=true] { border-color: var(--blue); color: var(--blue) }
+#aip-catalog button[aria-pressed=true] { background: #f0f6ff }
+#aip-catalog button[aria-pressed=true] small { color: inherit }
 #file-info span:last-child { overflow-wrap: anywhere; user-select: all }
 @media (max-width: 600px) {
   header nav { font-size: 14px; gap: 12px }

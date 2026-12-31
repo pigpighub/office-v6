@@ -1,10 +1,11 @@
 # 查看内部 AIP 流水线
 
-登录 OfficeOS 后，在[管理站](https://www.cnalzsy.top/)、[站点管理](https://www.cnalzsy.top/admin)或[生产总站](https://www.cnalzsy.top/production)选择[流水线图谱](https://www.cnalzsy.top/production/inspector/)。选择 AIP 后，点击工位查看提示词和关联技能包。选择**原文**可查看完整文件，选择**复制原文**可复制文件内容。**全部技能包**包含当前 AIP 的所有技能包。
+登录 OfficeOS 后，在[管理站](https://www.cnalzsy.top/)、[站点管理](https://www.cnalzsy.top/admin)或[生产总站](https://www.cnalzsy.top/production)选择[流水线图谱](https://www.cnalzsy.top/production/inspector/)。展开**全部 AIP**，按中文名称和 ID 选择流水线。点击工位查看提示词和关联技能包。选择**原文**可查看完整文件，选择**复制原文**可复制文件内容。**全部技能包**包含当前 AIP 的所有技能包。
 
 ## 注册自省包
 
-- 4060 的 `office-inspector.timer` 每 3 分钟检查一次 `/srv/office/workspaces/*/aip.yaml` 和 `/srv/office/workspaces/agi-factory-v2/*/aip.yaml`。同步程序运行 `aipboot-v0.8 inspect`。清单变化时，同步到新加坡 `/var/lib/office-v5/aip-inspects/compiled/`。导出失败时保留上次发布的文件。
+- 4060 的 `office-inspector.timer` 每 3 分钟检查一次 `/srv/office/workspaces/*/aip.yaml` 和 `/srv/office/workspaces/agi-factory-v2/*/aip.yaml`。如已在该工作区部署 debugkit 仓库，还会检查 `debugkit/aipboot/examples/<id>/aip.yaml`。同 ID 优先使用现役工作区。同步程序只读取本机目录，跳过隐藏目录和符号链接，不拉取远程分支。
+- [同步程序](sync.py)运行 `aipboot-v0.8 inspect`。清单变化时，同步到新加坡 `/var/lib/office-v5/aip-inspects/compiled/`。导出失败、现役 ID 重复或缺少 `required` 中的应用时，保留上次发布的文件。下线必需应用时同步更新 `required`。新增应用无需登记，未配置[中文名称](web/reader.js)时显示 ID。
 - 已导出的单个 `aip-inspect/v1` JSON 可直接放入新加坡 `/var/lib/office-v5/aip-inspects/`。用 ubuntu 账号写入临时文件，设置权限 0600，完成后在同一目录重命名为 `<id>.json`。每个 ID 只保留一份。直接注册的文件优先于同 ID 的自动同步文件。请勿手动写入 `compiled/`。
 - 阅读器打开时加载全部自省包，页面可见时每分钟检查更新。服务端校验清单、文档字节数、SHA-256 和技能引用。只有应用挂载记录、未提供标准自省包的应用仍显示在生产总站。
 
