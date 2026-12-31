@@ -8,11 +8,13 @@ from tempfile import TemporaryDirectory
 
 root = Path('/srv/office/workspaces')
 compiler = root / 'agi-factory/bin/aipboot-v0.8'
-destination = 'oci-sg-arm:/var/lib/office-v5/aip-inspects/compiled/'
+host = 'oci-sg-arm'
+catalog = '/var/lib/office-v5/aip-inspects'
 state = Path(__file__).resolve().parent / '.published'
 # This guards --delete-delay during a partial deployment. It is not an allowlist.
-required = {'zhengling-aip', 'l4-loop', 'aip-factory', 'novel-v39',
-            'quota-guard-aip', 'skill-auditor-aip', 'doc-hygiene-aip'}
+required = {'zhengling-aip', 'l4-loop', 'aip-factory', 'novel-v39', 'novel-aip',
+            'quota-guard-aip', 'skill-auditor-aip', 'doc-hygiene-aip',
+            'release-gate-aip', 'agent-maker', 'factory-v2'}
 
 
 def workspaces():
@@ -51,15 +53,18 @@ def publish():
         missing = required.difference(manifests)
         if missing:
             raise RuntimeError(f'Missing active AIPs: {sorted(missing)}')
-        revision = json.dumps(manifests, sort_keys=True)
-        if state.exists() and state.read_text() == revision:
-            return
-        # Only compiled/ is mirrored. Manually registered exports live one level up.
+        # Check the destination even when the local manifests haven't changed.
+        # Only compiled/ is mirrored. Direct registrations live one level up.
         subprocess.run(['rsync', '-rcz', '--delay-updates', '--delete-delay',
                         '--chmod=Du=rwx,Dgo=,Fu=rw,Fgo=', '-e', 'ssh -o BatchMode=yes',
-                        tmp + '/', destination], check=True, timeout=120)
-        print('Published', len(manifests), 'AIP exports:', ', '.join(sorted(manifests)))
-        state.write_text(revision)
+                        tmp + '/', f'{host}:{catalog}/compiled/'], check=True, timeout=120)
+        # The server clock records completion, including a successful no-change pass.
+        subprocess.run(['ssh', '-o', 'BatchMode=yes', host, f'umask 077 && touch {catalog}/.synced'],
+                       check=True, timeout=30)
+        revision = json.dumps(manifests, sort_keys=True)
+        if not state.exists() or state.read_text() != revision:
+            print('Published', len(manifests), 'AIP exports:', ', '.join(sorted(manifests)))
+            state.write_text(revision)
 
 
 if __name__ == '__main__':

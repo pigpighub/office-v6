@@ -11,7 +11,7 @@ const names = {
   'quota-guard-aip': '额度与积分巡检',
   'skill-auditor-aip': '技能算法审查官',
   'doc-hygiene-aip': '文档巡检',
-  'release-gate-aip': '发布前检查',
+  'release-gate-aip': '版本发布前检查',
   'novel-v39': '3.9 纯 AI 小说 AIP',
   'novel-aip': '连载小说工坊',
   'agent-maker': '智能体生成器',
@@ -23,6 +23,29 @@ const canvas = panel.querySelector('.canvas')
 const allSkills = panel.querySelector('#all-skills')
 const inspectFile = pipelineReader(panel)
 let packs = {}, etag, index = []
+
+function showOverview() {
+  const items = Object.values(packs)
+  document.querySelector('#aip-count').textContent = items.length
+  document.querySelector('#station-count').textContent = items.reduce((n, p) => n + p.stations.length, 0)
+  document.querySelector('#skill-count').textContent = items.reduce((n, p) => n + p.skills.length, 0)
+  document.querySelector('#aip-overview').hidden = false
+}
+
+function showSyncTime(response) {
+  const time = document.querySelector('#synced-at')
+  const ms = Date.parse(response.headers.get('X-AIP-Synced-At'))
+  if (!Number.isFinite(ms)) {
+    time.removeAttribute('datetime')
+    time.textContent = '未知'
+    return
+  }
+  const date = new Date(ms)
+  time.dateTime = date.toISOString()
+  time.textContent = date.toLocaleString('zh-CN', {
+    timeZone: 'Asia/Shanghai', hour12: false, dateStyle: 'medium', timeStyle: 'medium'
+  }) + '（北京时间）'
+}
 
 function showPipeline(hit) {
   const pack = packs[picker.value]
@@ -322,6 +345,8 @@ async function refreshCatalog() {
     if (response.status === 401 || response.status === 403) {
       document.body.replaceChildren()
       location.replace('/')
+    } else if (response.status === 304) {
+      showSyncTime(response)
     } else if (response.ok) {
       const next = await response.json()
       const previous = packs[picker.value]
@@ -332,6 +357,8 @@ async function refreshCatalog() {
       const selected = previous?.id || 'zhengling-aip'
       if (Object.hasOwn(packs, selected)) picker.value = selected
       listPipelines()
+      showOverview()
+      showSyncTime(response)
       if (previous?.manifest_sha256 !== packs[picker.value].manifest_sha256) showPipeline()
       input.disabled = false
       exportReview.disabled = false
@@ -340,7 +367,7 @@ async function refreshCatalog() {
         findMatches()
       } else matches.replaceChildren()
       etag = response.headers.get('etag')
-    } else if (response.status !== 304) throw Error(response.status)
+    } else throw Error(response.status)
   } catch (error) {
     if (!etag) canvas.textContent = '图谱加载失败，请刷新页面。'
     console.warn('无法刷新流水线', error)

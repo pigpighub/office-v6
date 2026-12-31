@@ -31,7 +31,14 @@ header .brand { color: var(--ink); font-size: 19px; font-weight: 650 }
 #aip-results span { color: #394867 }
 #aip-results mark, #inspector mark { background: #ffe288; color: #432900; border-radius: 2px }
 #file-content pre mark:first-of-type { background: #ffc34c }
-.map, #inspector { height: max(630px, calc(100dvh - var(--bar) - 150px)) }
+main:has(#aip-overview):has(#pipeline) { row-gap: 16px; padding-top: calc(var(--bar) + 12px) }
+#aip-overview { grid-column: 1/-1; display: flex; flex-wrap: wrap; align-items: center;
+  gap: 4px clamp(14px, 2vw, 28px); padding-bottom: 10px; border-bottom: 1px solid var(--line);
+  color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums }
+#aip-overview[hidden] { display: none }
+#aip-overview strong { color: var(--ink); font-size: 15px; font-weight: 600; margin-left: 3px }
+#aip-overview span:last-child { margin-left: auto }
+.map, #inspector { height: max(630px, calc(100dvh - var(--bar) - 190px)) }
 @media (max-width: 960px) {
   #inspector { height: auto }
 }
@@ -56,6 +63,7 @@ header .brand { color: var(--ink); font-size: 19px; font-weight: 650 }
 #aip-catalog button[aria-pressed=true] small { color: inherit }
 #file-info span:last-child { overflow-wrap: anywhere; user-select: all }
 @media (max-width: 600px) {
+  #aip-overview span:last-child { width: 100% }
   header nav { font-size: 14px; gap: 12px }
   .pipeline-bar h1 { font-size: 18px }
   #inspect-title { min-width: 0; flex-wrap: wrap }

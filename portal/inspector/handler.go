@@ -42,7 +42,7 @@ func Register(mux *http.ServeMux, directory string, signedIn func(*http.Request)
 			return
 		}
 		if r.URL.Path == api {
-			packs, err := catalog(directory)
+			packs, err := catalog(directory, h)
 			if err != nil || len(packs) == 0 {
 				log.Printf("inspector: no exports available: %v", err)
 				http.Error(w, "无法读取流水线", http.StatusServiceUnavailable)
@@ -95,12 +95,16 @@ func Register(mux *http.ServeMux, directory string, signedIn func(*http.Request)
 
 // Each registration is one atomic rename of a standard inspect export.
 // Resolve IDs from the signed-off manifest, never from a URL or filename.
-func catalog(directory string) (map[string]json.RawMessage, error) {
+func catalog(directory string, header http.Header) (map[string]json.RawMessage, error) {
 	root, err := os.OpenRoot(directory)
 	if err != nil {
 		return nil, err
 	}
 	defer root.Close()
+	// Sync time can advance without changing the catalog ETag (including on 304).
+	if stamp, err := root.Lstat(".synced"); err == nil && stamp.Mode().IsRegular() {
+		header.Set("X-AIP-Synced-At", stamp.ModTime().UTC().Format(http.TimeFormat))
+	}
 	packs := make(map[string]json.RawMessage)
 	// A directly registered export takes precedence over a mirrored copy.
 	for _, dir := range []string{".", "compiled"} {
