@@ -1,4 +1,4 @@
-"""Run the approved agent-maker example on the local 4060 Docker engine."""
+"""Manage tenants and inspect AIPs on the local 4060 Docker engine."""
 import argparse
 from contextlib import ExitStack
 from datetime import datetime, timezone
@@ -7,13 +7,15 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import secrets
 import shutil
 import socket
+import stat
 import subprocess
 import sys
 
-VERSION = "0.5.0"
+VERSION = "0.6.0"
 SECOND = 1_000_000
 DEFAULT_LIMITS = {"max_runs": 100, "max_seconds": 36000}
 HERE = Path(__file__).resolve().parent
@@ -32,6 +34,9 @@ FILES = {
 SKILL = "skills/doc-check/SKILL.md"
 SKILL_HASH = "a790e3688d2da36a5c9f62442a5e31fda54978fb83cb6e676416940d374beca9"
 USERS = {"tenant-a": 41001, "tenant-b": 41002, "tenant-c": 41003}
+REGISTRY = STATE / "tenants.json"
+OWNER = "office.tenant-sandbox.owner"
+MAX_INPUT = 16 << 20
 LABEL = "office.tenant-sandbox.run"
 QUOTA = dict(cpu_millis=500, memory_mib=256, pids=64, output_mib=64, tmp_mib=16,
              lifetime_seconds=1800)
@@ -73,15 +78,135 @@ def elapsed(start, finish):
     return micros
 
 
-def save(account):
-    path = STATE / account["tenant"] / "ledger.json"
-    path.parent.mkdir(exist_ok=True)
+def write_json(path, data):
     tmp = path.with_suffix(".tmp")
     with tmp.open("w") as stream:
-        json.dump(account, stream, indent=2)
+        json.dump(data, stream, indent=2)
         stream.flush()
         os.fsync(stream.fileno())
     tmp.replace(path)
+
+
+def save(account):
+    path = STATE / account["tenant"] / "ledger.json"
+    path.parent.mkdir(exist_ok=True)
+    write_json(path, account)
+
+
+def registry():
+    try:
+        return json.loads(REGISTRY.read_bytes())
+    except FileNotFoundError:
+        return {}
+
+
+def fingerprint(token):
+    return hashlib.sha256(token.encode("ascii")).hexdigest()
+
+
+def workspace(name):
+    return "office-aip-" + name
+
+
+def check_workspace(name, profile):
+    info = json.loads(docker("volume", "inspect", workspace(name)))[0]
+    require(info["Labels"].get(OWNER) == profile["owner"] and info["Driver"] == "local"
+            and info["Options"] == dict(type="none", o="bind",
+                                        device=str(STATE / name / "workspace")),
+            "Workspace ownership mismatch")
+
+
+def issue(name, tenants):
+    token = secrets.token_urlsafe(32)
+    tenants[name]["digest"] = fingerprint(token)
+    write_json(REGISTRY, tenants)
+    return json.dumps(dict(tenant=name, token=token, uid=tenants[name]["uid"],
+                           workspace=workspace(name)))
+
+
+def create(name, tenants, limits):
+    folder = STATE / name
+    require(name not in tenants and not folder.exists(), "Tenant already exists")
+    require(workspace(name) not in docker("volume", "ls", "-q").splitlines(),
+            "Workspace already exists")
+    uid = max([*USERS.values(), *(v["uid"] for v in tenants.values())]) + 1
+    profile = tenants[name] = dict(uid=uid, owner=secrets.token_hex(16))
+    folder.mkdir()
+    with ExitStack() as rollback:
+        rollback.callback(shutil.rmtree, folder)
+        root = folder / "workspace"
+        root.mkdir()
+        save(dict(tenant=name, limits=limits, runs=0, settled_us=0, imported_runs=0,
+                  imported_us=0, active_run=None))
+        docker("volume", "create", "--label", OWNER + "=" + profile["owner"],
+               "-o", "type=none", "-o", "o=bind", "-o", "device=" + str(root), workspace(name))
+        check_workspace(name, profile)
+        rollback.callback(docker, "volume", "rm", workspace(name))
+        credentials = issue(name, tenants)
+        rollback.pop_all()
+    print(credentials)
+
+
+def snapshot(source, target):
+    """Copy only ordinary files. Never reopen a checked source by pathname."""
+    require(source and ".." not in Path(source).parts and "\\" not in source,
+            "Unsafe source path")
+    flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
+    remaining, entries = MAX_INPUT, 1024
+    state = STATE.stat()
+
+    def copy_dir(fd, dest, depth):
+        nonlocal remaining, entries
+        require(depth <= 32, "AIP directory too deep")
+        require(not os.path.samestat(os.fstat(fd), state), "Sandbox state cannot be imported")
+        dest.mkdir()
+        with os.scandir(fd) as items:
+            for item in items:
+                entries -= 1
+                require(entries >= 0, "Too many AIP entries")
+                require("\\" not in item.name, "Unsafe file name")
+                before = item.stat(follow_symlinks=False)
+                directory = stat.S_ISDIR(before.st_mode)
+                require(directory or stat.S_ISREG(before.st_mode), "Link or special file")
+                child = os.open(item.name, flags | (os.O_DIRECTORY if directory else 0), dir_fd=fd)
+                try:
+                    info = os.fstat(child)
+                    require(os.path.samestat(before, info), "Source changed during import")
+                    path = dest / item.name
+                    if directory:
+                        copy_dir(child, path, depth + 1)
+                    else:
+                        require(info.st_nlink == 1, "Hard link")
+                        require(info.st_size <= remaining, "AIP too large")
+                        with os.fdopen(child, "rb", closefd=False) as stream:
+                            data = stream.read(remaining + 1)
+                        require(len(data) == info.st_size, "Source changed during import")
+                        remaining -= len(data)
+                        path.write_bytes(data)
+                        path.chmod(0o444)
+                finally:
+                    os.close(child)
+        dest.chmod(0o755)
+
+    with ExitStack() as stack:
+        fd = os.open("/", flags | os.O_DIRECTORY)
+        stack.callback(os.close, fd)
+        for part in Path(source).absolute().parts[1:]:
+            fd = os.open(part, flags | os.O_DIRECTORY, dir_fd=fd)
+            stack.callback(os.close, fd)
+            require(not os.path.samestat(os.fstat(fd), state), "Sandbox state cannot be imported")
+        copy_dir(fd, target, 0)
+    require(any((target / f).is_file() for f in ("aip.yaml", "aip.json")), "Missing AIP")
+
+
+def published(name):
+    path = STATE / name / "catalog.json"
+    if not path.exists():
+        print("Register an AIP first", file=sys.stderr)
+        raise SystemExit(5)
+    data = json.loads(path.read_bytes())
+    require(re.fullmatch("[0-9a-f]{32}", data["revision"]), "Invalid workspace revision")
+    return data
 
 
 def ledger(name):
@@ -90,6 +215,7 @@ def ledger(name):
         account = json.loads(path.read_text())
         require(account["tenant"] == name, "Ledger tenant mismatch")
         return account
+    require(name in USERS, "Restore missing ledger")
     # Import only paired pre-v0.2 events. A missing current ledger must not reset usage.
     starts = {}
     runs = micros = 0
@@ -209,6 +335,8 @@ def materialize(name, root):
 
 
 def catalog(name):
+    if name not in USERS:
+        return published(name)["inspect"]
     checked(BOOT, BOOT_HASH)
     # AIP Boot includes the absolute input path in node configuration digests.
     # Keep the preview path stable under the same lock as container runs.
@@ -222,13 +350,21 @@ def catalog(name):
         shutil.rmtree(folder)
 
 
-def up(account, image, run, lifetime):
+def up(account, image, run, lifetime, profile=None, revision=None):
     name = account["tenant"]
-    uid = USERS[name]
     label = f"{LABEL}={run}"
-    root = STATE / name / run
-    root.mkdir(parents=True)
-    materialize(name, root)
+    if profile:
+        check_workspace(name, profile)
+        uid = profile["uid"]
+        source = workspace(name)
+        mount = f"type=volume,src={source},volume-subpath={revision},volume-nocopy"
+    else:
+        uid = USERS[name]
+        root = STATE / name / run
+        root.mkdir(parents=True)
+        materialize(name, root)
+        source = str(root)
+        mount = f"type=bind,src={source}"
     q = QUOTA
     # Docker can silently reuse an existing named volume. Never adopt one.
     require(volume(name) not in docker("volume", "ls", "-q").splitlines(), "Volume exists")
@@ -243,7 +379,7 @@ def up(account, image, run, lifetime):
                  "--memory-swap", f"{q['memory_mib']}m", "--pids-limit", str(q["pids"]),
                  "--tmpfs", f"/tmp:rw,noexec,nosuid,nodev,size={q['tmp_mib']}m",
                  "--mount", f"type=bind,src={BOOT},dst={TOOL},readonly",
-                 "--mount", f"type=bind,src={root},dst=/app/aip,readonly",
+                 "--mount", mount + ",dst=/app/aip,readonly",
                  "--mount", f"type=volume,src={volume(name)},dst=/output,volume-nocopy",
                  image, "sleep", f"{lifetime:.6f}")
     account["runs"] += 1
@@ -251,7 +387,7 @@ def up(account, image, run, lifetime):
     save(account)
     _, info = active(name)
     mounts = {m["Destination"]: (m.get("Name", m["Source"]), m["RW"]) for m in info["Mounts"]}
-    require(mounts == {TOOL: (str(BOOT), False), "/app/aip": (str(root), False),
+    require(mounts == {TOOL: (str(BOOT), False), "/app/aip": (source, False),
                        "/output": (volume(name), True)}, "Unexpected mount")
     require(docker("exec", cid, "sha256sum", TOOL).split()[0] == BOOT_HASH, "Compiler changed")
     cfg = info["HostConfig"]
@@ -264,6 +400,7 @@ def up(account, image, run, lifetime):
             and int(pids) == q["pids"], "cgroup limits not effective")
     limits = {"cpu.max": cpu, "memory.max": memory, "pids.max": pids}
     record(name, run, "started", container=cid, container_pid=info["State"]["Pid"],
+           input_source=source, revision=revision, uid=uid,
            image=image, cgroup=limits,
            lifetime_seconds=lifetime, limits=account["limits"])
     return dict(tenant=name, run_id=run, container=cid, uid=uid, cgroup=limits,
@@ -274,7 +411,11 @@ def up(account, image, run, lifetime):
 
 def parse_manifest(name, raw):
     pack = json.loads(raw)
-    require(pack["schema_version"] == "aip-inspect/v1" and pack["id"] == "agent-maker"
+    require(pack["schema_version"] == "aip-inspect/v1" and pack["id"] and pack["stations"]
+            and re.fullmatch("[0-9a-f]{64}", pack["manifest_sha256"]), "Invalid AIP manifest")
+    if name not in USERS:
+        return pack
+    require(pack["id"] == "agent-maker"
             and len(pack["stations"]) == 3 and len(pack["skills"]) == 1
             and pack["skills"][0]["path"] == SKILL and name in pack["skills"][0]["content"],
             "Unexpected inspect result")
@@ -327,30 +468,74 @@ def verify(rows):
             "Expected a distinct manifest for each tenant")
 
 
+def revoke(name, tenants):
+    tenants[name]["digest"] = None
+    write_json(REGISTRY, tenants)
+    account = ledger(name)
+    if account["active_run"]:
+        down(account, account["active_run"])
+    require(resources(name) == ("", False), "Unsettled resources")
+    print(json.dumps(dict(tenant=name, revoked=True, bill=bill(account))))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--version", action="version", version="tenant-sandbox v" + VERSION)
+    admin = ("tenant-create", "token-rotate", "tenant-revoke", "tenant-register-aip")
     parser.add_argument("action", choices=["up", "inspect", "run-inspect", "catalog", "down",
-                                           "verify", "bill", "limit"])
-    parser.add_argument("tenant", nargs="?", choices=USERS)
+                                           "verify", "bill", "limit", *admin])
+    parser.add_argument("tenant", nargs="?")
+    parser.add_argument("directory", nargs="?")
     parser.add_argument("--max-runs", type=int)
     parser.add_argument("--max-seconds", type=int)
     args = parser.parse_args()
+    name = args.tenant
     if (args.action == "verify") != (args.tenant is None):
         parser.error("verify takes no tenant; all other commands require a tenant")
+    if name is not None and (not re.fullmatch("[a-z][a-z0-9-]{0,62}", name)
+                             or name in ("lock", "lifecycle")):
+        parser.error("invalid tenant ID")
+    if args.action in admin and name in USERS:
+        parser.error("reserved example tenant")
+    register = args.action == "tenant-register-aip"
+    if register != (args.directory is not None):
+        parser.error("only tenant-register-aip requires a directory")
     changes = {k: v for k, v in vars(args).items() if k in DEFAULT_LIMITS and v is not None}
-    if (args.action == "limit") != bool(changes) or any(v < 0 for v in changes.values()):
-        parser.error("only limit accepts and requires nonnegative --max-runs or --max-seconds")
+    if ((args.action in ("limit", "tenant-create")) != bool(changes)
+            or any(v < 0 for v in changes.values())
+            or (args.action == "tenant-create" and len(changes) != 2)):
+        parser.error("tenant-create requires both nonnegative limits; limit requires one or both")
+    auth = os.environ.pop("OFFICE_SANDBOX_REQUEST_DIGEST", None)
     os.umask(0o077)
     STATE.mkdir(parents=True, exist_ok=True)
-    with ExitStack() as locks, ExitStack() as cleanup:
+    with ExitStack() as locks, ExitStack() as staging, ExitStack() as cleanup:
         # Respect the old CLI's exclusive lock. Acquire tenant locks in a
         # fixed order and keep them through rollback, settlement and billing.
         shared = locks.enter_context((STATE / "lock").open("a"))
-        fcntl.flock(shared, fcntl.LOCK_SH)
+        writing = args.action in ("tenant-create", "token-rotate", "tenant-revoke")
+        fcntl.flock(shared, fcntl.LOCK_EX if writing else fcntl.LOCK_SH)
+        tenants = registry()
+        profile = tenants.get(name)
+        # Recheck after queuing behind a rotation or revocation. No credential
+        # reaches Docker or the tenant's billing/log records.
+        if auth is not None and (not profile or not secrets.compare_digest(
+                profile["digest"] or "", auth) or not auth):
+            raise SystemExit(3)
+        if args.action == "tenant-create":
+            return create(name, tenants, changes)
+        if name and name not in USERS:
+            require(profile, "Unknown tenant")
+            if args.action == "tenant-revoke":
+                return revoke(name, tenants)
+            if not profile["digest"] and args.action not in ("down", "bill"):
+                print("Tenant revoked", file=sys.stderr)
+                raise SystemExit(3)
+            if args.action == "token-rotate":
+                print(issue(name, tenants))
+                return
         names = [args.tenant] if args.tenant else sorted(USERS)
-        for name in names:
-            lock = locks.enter_context((STATE / (name + ".lock")).open("a"))
+        for n in names:
+            lock = locks.enter_context((STATE / (n + ".lock")).open("a"))
             fcntl.flock(lock, fcntl.LOCK_EX)
         accounts = {n: ledger(n) for n in names}
         if args.action == "catalog":
@@ -371,6 +556,18 @@ def main():
         if args.action == "inspect":
             print(json.dumps(inspect(args.tenant), ensure_ascii=False))
             return
+        revision = None
+        if profile:
+            if register:
+                check_workspace(name, profile)
+                require((STATE / name / "workspace").resolve(strict=True)
+                        == STATE / name / "workspace", "Invalid workspace path")
+                revision = secrets.token_hex(16)
+                candidate = STATE / name / "workspace" / revision
+                staging.callback(shutil.rmtree, candidate, ignore_errors=True)
+                snapshot(args.directory, candidate)
+            else:
+                revision = published(name)["revision"]
         lifetimes = {n: admit(account) for n, account in accounts.items()}
         checked(BOOT, BOOT_HASH)
         # Avoid a new attestation-only image ID on every invocation.
@@ -379,14 +576,22 @@ def main():
         rows = []
         result = dict(version=VERSION, host=socket.gethostname(), started=now(), image=image, quota=QUOTA,
                       compiler_sha256=BOOT_HASH, tenants=rows)
-        for name, account in accounts.items():
+        for n, account in accounts.items():
             run = secrets.token_hex(16)
             cleanup.callback(down, account, run)
-            rows.append(up(account, image, run, lifetimes[name]))
-        if args.action == "run-inspect":
+            rows.append(up(account, image, run, lifetimes[n], profile, revision))
+        if args.action == "run-inspect" or register:
             # Keep admission, inspect, settlement and the returned bill under one lock.
             manifest = inspect(args.tenant)
             cleanup.close()
+            if register:
+                # Publish the revision and its container-produced preview together.
+                path = STATE / name / "catalog.json"
+                previous = published(name)["revision"] if path.exists() else None
+                write_json(path, dict(revision=revision, inspect=manifest))
+                staging.pop_all()
+                if previous:
+                    shutil.rmtree(candidate.parent / previous)
             print(json.dumps(dict(tenant=args.tenant, run_id=rows[0]["run_id"],
                                   inspect=manifest, bill=bill(accounts[args.tenant]))))
             return
@@ -402,4 +607,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except (OSError, RuntimeError, subprocess.CalledProcessError) as exc:
+        sys.exit(str(exc))

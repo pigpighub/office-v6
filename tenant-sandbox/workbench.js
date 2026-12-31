@@ -35,6 +35,7 @@ async function request(s, action) {
     throw Error()
   }
   const data = await response.json()
+  if (response.status === 409) throw Error('请联系管理员注册 AIP。')
   if (!response.ok && response.status !== 429) throw Error('请求失败，HTTP ' + response.status)
   if (s !== session) throw Error()
   if (action !== 'me' && (data.bill || data).tenant !== s.tenant) throw Error('账单或清单所属租户不匹配。')
@@ -49,7 +50,13 @@ function element(tag, text) {
 
 function renderFile(s) {
   const stage = s.station
-  const doc = s.skill ? s.pack.skills[0] : stage.prompts[0]
+  const docs = s.skill ? s.pack.skills : stage.prompts
+  const select = $('documents')
+  select.hidden = docs.length < 2
+  select.replaceChildren(...docs.map(d => element('option', d.path)))
+  select.selectedIndex = s.index
+  select.onchange = () => { s.index = select.selectedIndex; renderFile(s) }
+  const doc = docs[s.index]
   $('prompt').setAttribute('aria-pressed', !s.skill)
   $('skill').setAttribute('aria-pressed', !!s.skill)
   const linked = stage.skill_paths.includes(doc.path)
@@ -65,32 +72,39 @@ function renderFile(s) {
   }
 }
 
-// The approved agent-maker graph has one forward chain and a QA rework edge.
 function renderPack(s, pack) {
   s.pack = pack
-  const edges = pack.revision.Graphs[pack.revision.Root].Edges
+  const edges = pack.revision.Graphs[pack.revision.Root].Edges || []
   const loop = edges.find(e => e.Loop)
   const stages = new Map(pack.stations.map(st => [st.stage_id, st]))
-  $('pipeline').textContent = pack.id + ' · ' + stages.size + ' 个工位'
-  $('rework').textContent = '最多返工 ' + stages.get(loop.From.Node).max_rework + ' 次'
+  const chain = new Set()
+  let stage = stages.get(pack.entry)
+  while (stage && !chain.has(stage)) {
+    chain.add(stage)
+    stage = stages.get(edges.find(e => e.From.Node === stage.stage_id && !e.Loop)?.To.Node)
+  }
+  const linear = chain.size === pack.stations.length && Object.keys(pack.revision.Graphs).length === 1
+  const ordered = linear ? [...chain] : pack.stations
+  $('pipeline').textContent = pack.id + ' · ' + ordered.length + ' 个工位'
+  $('loop').hidden = !linear || !loop || !stages.has(loop.From.Node)
+  if (!$('loop').hidden) $('rework').textContent = '最多返工 ' + stages.get(loop.From.Node).max_rework + ' 次'
+  $('skill').disabled = !pack.skills.length
   $('skill').textContent = '技能包 (' + pack.skills.length + ')'
   const graph = $('graph')
   graph.replaceChildren()
-  let stage = stages.get(pack.entry)
-  for (let i = 0; stage && i < stages.size; i++) {
-    const current = stage
-    if (i) graph.append(Object.assign(document.createElement('span'), {className: 'arrow'}))
+  for (const [i, current] of ordered.entries()) {
+    if (linear && i) graph.append(Object.assign(document.createElement('span'), {className: 'arrow'}))
     const button = element('button', current.prompts[0].content.split('\n')[0].replace(/^# /, ''))
     button.className = 'node'
-    button.append(element('span', current.stage_id))
+    button.append(element('span', linear ? current.stage_id : current.graph_id + '/' + current.stage_id))
     button.onclick = () => {
       s.station = current
+      s.index = 0
       s.skill = s.raw = false
       for (const node of graph.querySelectorAll('button')) node.setAttribute('aria-pressed', node === button)
       renderFile(s)
     }
     graph.append(button)
-    stage = stages.get(edges.find(e => e.From.Node === current.stage_id && !e.Loop)?.To.Node)
   }
   graph.querySelector('button').click()
 }
@@ -173,7 +187,7 @@ $('login').onsubmit = async event => {
     $('refresh').onclick = () => refresh(s)
     $('raw').onclick = () => { s.raw = !s.raw; renderFile(s) }
     for (const id of ['prompt', 'skill']) {
-      $(id).onclick = () => { s.skill = id === 'skill'; s.raw = false; renderFile(s) }
+      $(id).onclick = () => { s.skill = id === 'skill'; s.index = 0; s.raw = false; renderFile(s) }
     }
     s.timer = setInterval(() => { if (!s.running && !document.hidden) refresh(s) }, 3000)
   } catch (err) {

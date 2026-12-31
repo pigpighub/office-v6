@@ -10,7 +10,7 @@ import signal
 import subprocess
 import sys
 
-from tenant_ctl import HERE, USERS, VERSION
+from tenant_ctl import HERE, USERS, VERSION, fingerprint, registry
 
 ASSETS = {
     "/": ("workbench.html", "text/html"),
@@ -25,12 +25,19 @@ class TenantServer(ThreadingMixIn, HTTPServer):
     request_queue_size = 32
 
 
-def control(tenant, action):
+def control(tenant, action, digest):
     command = "bill" if action == "quota" else action
+    env = os.environ.copy()
+    if tenant not in USERS:
+        env["OFFICE_SANDBOX_REQUEST_DIGEST"] = digest
     result = subprocess.run([sys.executable, "-B", str(HERE / "tenant_ctl.py"), command, tenant],
-                            capture_output=True, text=True, start_new_session=True)
+                            capture_output=True, text=True, start_new_session=True, env=env)
+    if result.returncode == 3:
+        return 401, {"error": "Unauthorized"}
     if result.returncode == 4:
         return 429, dict(exit_code=4, **json.loads(result.stderr))
+    if result.returncode == 5:
+        return 409, {"error": "No registered AIP"}
     if result.returncode:
         print(result.stderr, file=sys.stderr, flush=True)
         return 500, {"error": "Sandbox command failed"}
@@ -83,15 +90,18 @@ class Handler(BaseHTTPRequestHandler):
         if not route and self.path != "/me":
             return self.reply(404, {"error": "Not found"})
         auth = self.headers.get_all("Authorization", [])
-        owner = None
+        matches = []
         if len(auth) == 1:
             scheme, _, token = auth[0].partition(" ")
-            if scheme.lower() == "bearer" and token.isascii():
-                for name, expected in self.server.tokens.items():
-                    if secrets.compare_digest(expected, token):
-                        owner = name
-        if owner is None:
+            if scheme.lower() == "bearer" and token and token.isascii():
+                digest = fingerprint(token)
+                expected = {name: item["digest"] for name, item in registry().items()}
+                expected.update(self.server.tokens)
+                matches = [name for name, value in expected.items()
+                           if value and secrets.compare_digest(value, digest)]
+        if len(matches) != 1:
             return self.reply(401, {"error": "Unauthorized"}, **{"WWW-Authenticate": "Bearer"})
+        owner = matches[0]
         if route and owner != route[1]:
             return self.reply(403, {"error": "Forbidden"})
         action = route[2] if route else "/me"
@@ -106,7 +116,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(400, {"error": "Expected empty body"})
         if action == "me":
             return self.reply(200, {"tenant": owner})
-        self.reply(*control(owner, action))
+        self.reply(*control(owner, action, digest))
 
     do_GET = do_POST = dispatch
 
@@ -118,13 +128,18 @@ def main():
     args = parser.parse_args()
     if args.port != 0 and not 1024 <= args.port <= 65535:
         parser.error("use 0 or an unprivileged test port")
+    os.environ.pop("OFFICE_SANDBOX_REQUEST_DIGEST", None)
     tokens = {}
     for name in USERS:
         key = name.upper().replace("-", "_") + "_TOKEN"
-        token = os.environ.pop(key, "")
-        if not re.fullmatch(r"[A-Za-z0-9._~+/-]+=*", token) or token in tokens.values():
+        token = os.environ.pop(key, None)
+        if token is None:
+            continue
+        if not re.fullmatch(r"[A-Za-z0-9._~+/-]+=*", token) or fingerprint(token) in tokens.values():
             parser.error(f"set a distinct Bearer token in {key}")
-        tokens[name] = token
+        tokens[name] = fingerprint(token)
+    if tokens and len(tokens) != len(USERS):
+        parser.error("set all three example tokens or omit all three")
 
     # Stop accepting new requests, then drain all CLI transactions.
     stopping = False

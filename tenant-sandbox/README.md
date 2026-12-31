@@ -1,18 +1,48 @@
-# 在 4060 上使用 tenant-sandbox v0.5.0
+# 在 4060 上使用 tenant-sandbox v0.6.0
 
-使用租户工作台（tenant-workbench）查看本租户的流水线、运行容器自省并核对用量。服务仅监听 `127.0.0.1`，与命令行共用 4060 上的 Docker Engine、文件锁和账本。运行账号需要有 Docker 操作权限。实测环境为 Python 3.12 和 cgroup v2。参见 [v0.5.0 实测回执](receipts/4060-v05.json)、[v0.4.0 实测回执](receipts/4060-v04.json)和 [v0.3.0 实测回执](receipts/4060-v03.json)。
+管理员可以通过 `tenant_ctl.py` 创建租户、注册 AIP、轮换令牌和吊销租户。租户使用工作台或 HTTP API 查看自己的 AIP 自省清单、运行自省和查询账单。服务只监听 `127.0.0.1`。参见 [4060 实测回执](receipts/4060-v06.json)。
+
+## 创建租户并注册 AIP
+
+在 4060 上使用有 Docker 操作权限的同一账号执行以下命令。实测环境为 Python 3.12、Docker Engine 29.10.2 和 cgroup v2。Docker 需要支持 `volume-subpath`。
+
+```sh
+cd /srv/office/tenant-sandbox
+python3 -B tenant_ctl.py tenant-create tenant-d --max-runs 10 --max-seconds 600
+python3 -B tenant_ctl.py tenant-register-aip tenant-d /srv/office/workspaces/agi-factory-v2/factory-v2
+python3 -B tenant_api.py --port 0
+```
+
+1. 创建租户时，指定累计启动次数和运行秒数上限。两个参数均为非负整数。租户 ID 以小写字母开头，可包含小写字母、数字和连字符，最多 63 个字符。`lock`、`lifecycle` 和示例租户 `tenant-a`、`tenant-b`、`tenant-c` 为保留名称。重复开户不会重置账单。
+2. 从开户结果中获取 `token`。命令同时返回租户 ID、独立的 UID 和工作卷名称。令牌由 32 个随机字节生成，仅在创建或轮换时返回一次。请勿将输出写入日志或回执。宿主机的 `~/.local/state/office-tenant-sandbox/tenants.json` 只保存令牌摘要、UID 和卷归属标识。
+3. 注册时，指定包含 `aip.yaml` 或 `aip.json` 的本地目录。仅选择准备提供给该租户的文件。管理员可指定绝对路径或相对路径。路径不得包含 `..` 分量或反斜杠。源路径逐级打开，禁止符号链接。目录内拒绝符号链接、硬链接文件和特殊文件。不得导入沙箱状态目录。单次导入最多 1,024 个文件及子目录，子目录最多 32 层，文件总大小不超过 16 MiB。
+4. 注册命令将文件复制到本租户工作卷的新目录，按配额启动容器，运行 `aipboot-v0.8 inspect /app/aip`。成功后，返回 `run_id`、`inspect` 和 `bill`。只有自省和结算成功后才更新 `catalog.json` 并替换旧版本。源目录的后续修改不会影响已注册版本。启动容器后自省失败仍计费，导入阶段拒绝的请求不计次。
+5. 启动服务后，使用返回的端口[打开工作台](#使用租户工作台)。服务运行期间可以在另一终端开户、注册、轮换和吊销，无需重启。首次注册前可查询身份、配额和账单，读取清单和运行自省返回 HTTP 409。
+
+## 轮换令牌和吊销租户
+
+在 4060 的沙箱目录中执行以下命令。管理员命令仅限本机 CLI，HTTP API 不提供管理接口。
+
+```sh
+python3 -B tenant_ctl.py token-rotate tenant-d
+python3 -B tenant_ctl.py tenant-revoke tenant-d
+```
+
+轮换完成后，旧令牌立即失效，返回 HTTP 401。使用新令牌重新登录。轮换不会改变配额、用量或 AIP。服务按请求读取令牌摘要，执行租户命令前在文件锁内再次校验。
+
+吊销时，控制程序等待正在执行的命令结束，停用令牌，结算和清理通过 `up` 启动的容器。吊销后，原令牌访问 `/me` 及全部租户接口均返回 HTTP 401。其他租户访问该租户的接口返回 HTTP 403。管理员无法重新启动该租户的容器、注册 AIP 或轮换令牌，仍可使用 `bill` 查看账单。吊销保留租户记录、账本和工作卷。回执中的 `tenant-d` 为本次实测创建，核验后已单独清理。
 
 ## 使用租户工作台
 
-1. 在 4060 上[启动服务](#启动服务)，用同一台机器上的浏览器打开 `http://127.0.0.1:<port>/`。将 `<port>` 替换为启动时返回的端口。
+1. 在 4060 上启动服务，用同一台机器上的浏览器打开 `http://127.0.0.1:<port>/`。将 `<port>` 替换为启动时返回的端口。
 2. 输入租户令牌，点击**登录**。可直接输入令牌或粘贴 `Bearer <token>`。服务端根据令牌确定租户。浏览器仅在当前页面内存中保存令牌。点击**退出登录**或重新加载页面即可清除会话。
-3. 在**流水线图谱**中选择工位，查看**节点提示词**。点击**技能包**查看流水线的 `doc-check` 和当前工位的引用情况。点击**查看原文**读取完整内容。
+3. 在**流水线图谱**中选择工位，查看**节点提示词**。有子图时，按清单顺序显示图 ID 和工位 ID。点击**技能包**查看技能文件和当前工位的引用情况。有多个文件时可从下拉列表选择。点击**查看原文**读取完整内容。
 4. 点击**运行容器自省**。自省完成后，页面显示运行 ID，按容器返回的清单更新图谱，并显示结算后的配额和账单。达到次数或时长上限时，页面显示 429、熔断原因和当前账单。
 5. 在**实时配额**中查看已用次数和时长。在**账单 JSON**中查看累计用量和剩余额度。页面可见且未执行自省时，每 3 秒读取一次账单。点击**刷新**可立即更新。
 
-租户共用公开的 `agent-maker` 流水线和 3 份工位提示词。沙箱按当前租户生成独立的技能文件。登录时，宿主机使用校验过的 AIP Boot 读取该租户的输入并生成清单，读取后删除临时目录，不启动容器、不计次。运行时，容器使用同一组输入重新生成清单。页面仅加载本站的 [workbench.html](workbench.html) 和 [workbench.js](workbench.js)。
+新租户登录时直接读取注册成功的容器自省清单，不启动容器、不计次。运行自省时，容器只读挂载相同版本的 AIP。工作台仅加载本站的 [workbench.html](workbench.html) 和 [workbench.js](workbench.js)。
 
-宿主机和容器的输入目录不同，节点 `Config` 和 `manifest_sha256` 可能不同。核对阅读内容时，请比较图谱的节点及连线、工位提示词和技能包。核对运行记录时，请使用容器返回的 `manifest_sha256`。
+三个示例租户仍使用公开的 `agent-maker` 和按租户生成的 `doc-check`。仅示例租户在宿主机上生成预览。预览和容器的输入目录不同，节点 `Config` 和 `manifest_sha256` 可能不同。核对运行记录时，请使用容器返回的摘要。参见 [v0.5.0 回执](receipts/4060-v05.json)、[v0.4.0 回执](receipts/4060-v04.json)和 [v0.3.0 回执](receipts/4060-v03.json)。
 
 ## 验证多租户生命周期
 
@@ -36,7 +66,7 @@ python3 -B verify_lifecycle.py
 
 复验程序在退出时恢复原上限。主机断电或进程被强制终止时，可从 `quota.jsonl` 核对上次配额及运行 ID。使用 `down` 结算仍存在的租户容器，使用 `limit` 恢复原上限。
 
-## 启动服务
+## 启用三个示例租户
 
 在 4060 上执行以下命令。示例为三个租户分别生成临时令牌，使用系统分配的端口。也可以通过 `--port` 指定空闲的本地测试端口（1024 至 65535）。请勿占用线上端口。
 
@@ -49,7 +79,7 @@ TENANT_A_TOKEN="$TENANT_A_TOKEN" TENANT_B_TOKEN="$TENANT_B_TOKEN" TENANT_C_TOKEN
 api_pid=$!
 ```
 
-启动成功后，标准输出返回 `version`、`host` 和 `port`。令牌缺失、格式错误或重复时，服务启动失败。每个租户只使用自己的令牌。令牌由服务启动时读取，修改后需重启服务。
+启动成功后，标准输出返回 `version`、`host` 和 `port`。省略全部三个环境变量时仅启用管理员创建的租户。示例令牌只设置一部分、格式错误或重复时，服务启动失败。示例令牌由服务启动时读取，修改后需重启服务。
 
 ## 调用 API
 
@@ -64,7 +94,7 @@ api_pid=$!
 | POST | `/tenants/{id}/run-inspect` | `tenant`、`run_id`、`inspect` 和结算后的 `bill`。其中 `inspect` 为本次运行生成的完整 `aip-inspect/v1` 清单 |
 | GET | `/tenants/{id}/bill` | 当前租户的完整账单，与 `tenant_ctl.py bill` 输出的字段一致 |
 
-不同租户的请求可并发执行。同一租户的命令持有该租户的文件锁，直至结算和清理完成。`run-inspect` 检查本租户配额，启动一个容器，运行固定示例 `agent-maker` 的自省，结算用量并清理本次容器、卷和示例目录。每次成功启动计一次，重复提交会重新计算用量。查询配额和账单不增加用量。已通过 `up` 启动容器时，请先执行 `down`。
+不同租户的自省请求可并发执行。同一租户的命令持有该租户的文件锁，直至结算和清理完成。`run-inspect` 检查本租户配额，启动一个容器，读取本租户的 AIP，结算用量并清理本次容器和输出卷。每次成功启动计一次，重复提交会重新计算用量。查询配额和账单不增加用量。已通过 `up` 启动容器时，请先执行 `down`。
 
 ### 请求示例
 
@@ -99,10 +129,11 @@ unset TENANT_A_TOKEN TENANT_B_TOKEN TENANT_C_TOKEN
 | 401 | 未提供有效的 Bearer 令牌，或重复设置 Authorization 请求头 |
 | 403 | 令牌所属租户与路径中的租户不一致。仅返回 `{"error":"Forbidden"}`，不读取目标租户账本或执行自省 |
 | 404、405 | 路径不存在，或 GET、POST 与接口要求不符 |
+| 409 | 租户尚未注册 AIP |
 | 429 | 次数或时长已用尽。返回 `error`、`reason`、本租户的 `bill` 和 `exit_code: 4`。服务继续运行 |
 | 500 | 沙箱命令执行失败。请检查服务标准错误输出 |
 
-命令行退出码为 `0` 表示成功，`1` 表示运行失败，`2` 表示启动参数或令牌配置错误，`4` 表示配额已用尽。HTTP 429 对应 `tenant_ctl.py run-inspect` 的退出码 4。
+命令行退出码为 `0` 表示成功，`1` 表示运行失败，`2` 表示参数或令牌配置错误，`3` 表示令牌失效或租户已吊销，`4` 表示配额已用尽，`5` 表示尚未注册 AIP。
 
 ## 验证三个租户的文件隔离
 
@@ -127,7 +158,7 @@ python3 tenant_ctl.py down tenant-a
 
 ## 设置租户配额和导出账单
 
-每个租户默认最多启动 100 次，累计运行 36,000 秒。宿主机管理员可在容器清理后使用 `limit` 修改任一上限。参数为非负整数，设置为 0 会拒绝启动。调整上限保留已用额度。以下命令设置默认上限，并将当前账单导出为 JSON。
+示例租户默认最多启动 100 次，累计运行 36,000 秒。新租户使用开户时指定的上限。宿主机管理员可在容器清理后使用 `limit` 修改任一上限。参数为非负整数，设置为 0 会拒绝启动。调整上限保留已用额度。以下命令设置默认上限，并将当前账单导出为 JSON。
 
 ```sh
 python3 tenant_ctl.py limit tenant-a --max-runs 100 --max-seconds 36000
@@ -155,14 +186,14 @@ python3 tenant_ctl.py bill tenant-c > tenant-c.json
 | 容器路径 | 内容 | 权限 |
 | --- | --- | --- |
 | `/usr/local/bin/aipboot-v0.8` | 4060 的 `/srv/office/workspaces/agi-factory/bin/aipboot-v0.8` | 只读 |
-| `/app/aip` | 按 SHA-256 校验的公开示例 agent-maker 的 aip.yaml、3 个工位的 AGENTS.md 和按本租户渲染的 skills/doc-check/SKILL.md | 只读 |
+| `/app/aip` | 新租户的 `office-aip-{id}` 命名卷中本次自省对应的子目录，或示例租户的固定输入 | 只读 |
 | `/output` | 本租户的 Docker 命名卷，使用 tmpfs，限额 64 MiB | 读写，容器停止时清空 |
 | `/tmp` | 独立 tmpfs，限额 16 MiB | 读写，容器停止时清空 |
 
-脚本从 `/srv/office/workspaces/agi-factory-v2/agent-maker/` 读取指定文件，校验本目录的 [doc-check.md](doc-check.md) 后将其中的 `{{tenant}}` 替换为租户 ID。工具、示例和技能模板的 SHA-256 见 [tenant_ctl.py](tenant_ctl.py)。版本变化时须核对发布原件并更新摘要。构建只向 Docker 发送 [Dockerfile](Dockerfile)。
+工作卷使用 Docker local 驱动，绑定到 `~/.local/state/office-tenant-sandbox/{id}/workspace`。备份时同时保留注册表、租户目录和事件日志。示例租户从 `/srv/office/workspaces/agi-factory-v2/agent-maker/` 读取指定文件，校验本目录的 [doc-check.md](doc-check.md) 后将其中的 `{{tenant}}` 替换为租户 ID。工具、示例和技能模板的 SHA-256 见 [tenant_ctl.py](tenant_ctl.py)。构建只向 Docker 发送 [Dockerfile](Dockerfile)。
 
 每个容器最多使用 0.5 个 CPU、256 MiB 内存和 64 个进程。启动时读取 `cpu.max`、`memory.max` 和 `pids.max`，配置不符时清理本次资源。运行 ID、配额、清单摘要和销毁记录保存在宿主机 `~/.local/state/office-tenant-sandbox/quota.jsonl`。
 
 ## 适用范围
 
-原型使用 4060 现有的 Docker 守护进程。三个容器分别使用 UID 41001、41002 和 41003，根文件系统只读，禁用外部网络，移除全部 Linux capabilities。容器不挂载宿主机工作区、HOME 或 Docker 套接字。仅用于固定公开示例的自省。账单只统计用量。未配置每租户独立的 Rootless Docker 守护进程、长期输出存储或金额结算，未接入线上认证或内部自省接口。
+沙箱使用 4060 现有的 Docker 守护进程。三个示例租户分别使用 UID 41001、41002 和 41003，新租户从 41004 起分配。根文件系统只读，禁用外部网络，移除全部 Linux capabilities。容器不挂载宿主机 HOME、原始导入目录或 Docker 套接字。自省只编译流水线并读取提示词和技能，不运行工位或导入目录中的脚本。账单只统计用量。未配置每租户独立的 Rootless Docker 守护进程、长期输出存储或金额结算，未接入线上认证或内部自省接口。
