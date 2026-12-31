@@ -14,7 +14,7 @@
 </head>
 <body>
   <header>
-    <a class="brand" href="/"><img src="/favicon.svg" width="30" height="30" alt="">OfficeOS</a>
+    <a class="brand" href="/" aria-label="OfficeOS"><img src="/favicon.svg" width="30" height="30" alt="">OfficeOS</a>
     <div id="aip-search" role="search">
       <label data-icon="search">
         <input type="search" aria-label="搜索全部 AIP" autocomplete="off" spellcheck="false" maxlength="1024"
@@ -26,7 +26,10 @@
         <div class="matches"></div>
       </div>
     </div>
-    <nav aria-label="切换站点"><a href="/">管理站</a><a href="/production">生产总站</a></nav>
+    <nav aria-label="阅读器操作">
+      <button id="export-review" type="button" disabled>导出审查清单 (.md)</button>
+      <a href="/">管理站</a><a href="/production">生产总站</a>
+    </nav>
   </header>
   <main><!-- pipeline --></main>
 </body>

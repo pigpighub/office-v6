@@ -1,6 +1,7 @@
 {
+  "version": "0.2.0",
   "host": "office-4060",
-  "started": "2026-12-31T15:01:46.786953+00:00",
+  "started": "2026-12-31T15:17:06.815984+00:00",
   "image": "sha256:8a9dd156c8dad8835d472b8c4f23521bd2ec0cf18213f57e6a78c2b1b7c55c6a",
   "quota": {
     "cpu_millis": 500,
@@ -14,14 +15,15 @@
   "tenants": [
     {
       "tenant": "tenant-a",
-      "run_id": "aff0e40c90d00b242dd0470b93e4aa6c",
-      "container": "b2f004c33d149cbb8f7e79d9ee7a3d7dfa0fb02b647ad3324b773a29eb822e3b",
+      "run_id": "00d81da7b2b00ae7f1fd3b84f5e1d080",
+      "container": "57b6fc501804e7c5516459f9d0cab732c7622ae7cb33a48ef2b0cf174fcb895d",
       "uid": 41001,
       "cgroup": {
         "cpu.max": "50000 100000",
         "memory.max": "268435456",
         "pids.max": "64"
       },
+      "lifetime_seconds": 1800,
       "readonly": [
         "/usr/local/bin/aipboot-v0.8",
         "/app/aip"
@@ -39,21 +41,22 @@
           "spot-check"
         ]
       },
-      "own_marker": "92d8514fe50c51ef888df8099beaee81",
-      "peer_marker_absent": "08409b7fd628a6bfa1b19d5954628fb6",
+      "own_marker": "9e21f572eae8ba649e7dc7fcbe0678eb",
+      "peer_marker_absent": "af863caaba28b9820a0198e1ab4e0436",
       "same_path_owner_verified": true,
       "docker_socket_absent": true
     },
     {
       "tenant": "tenant-b",
-      "run_id": "c2f182c58670c7cedad6362bf1379cec",
-      "container": "75bd19eead6d591d3c5583a36e6b3605edfcbf8e12bd485750be4697c3331306",
+      "run_id": "547974207dcf8d40d855562b8c440093",
+      "container": "0cf8c6771fdb31ecae3cd22031ec93b14fdf22db9e0e963cd4cb74648fac25b1",
       "uid": 41002,
       "cgroup": {
         "cpu.max": "50000 100000",
         "memory.max": "268435456",
         "pids.max": "64"
       },
+      "lifetime_seconds": 1800,
       "readonly": [
         "/usr/local/bin/aipboot-v0.8",
         "/app/aip"
@@ -71,13 +74,251 @@
           "spot-check"
         ]
       },
-      "own_marker": "08409b7fd628a6bfa1b19d5954628fb6",
-      "peer_marker_absent": "92d8514fe50c51ef888df8099beaee81",
+      "own_marker": "af863caaba28b9820a0198e1ab4e0436",
+      "peer_marker_absent": "9e21f572eae8ba649e7dc7fcbe0678eb",
       "same_path_owner_verified": true,
       "docker_socket_absent": true
     }
   ],
-  "finished": "2026-12-31T15:01:48.261389+00:00",
+  "finished": "2026-12-31T15:18:19.092742+00:00",
   "containers_remaining": 0,
-  "volumes_remaining": 0
+  "volumes_remaining": 0,
+  "bills": {
+    "tenant-a": {
+      "version": "0.2.0",
+      "tenant": "tenant-a",
+      "limits": {
+        "max_runs": 100,
+        "max_seconds": 36000
+      },
+      "runs": 5,
+      "settled_us": 4736738,
+      "imported_runs": 4,
+      "imported_us": 3541869,
+      "active_run": null,
+      "total_seconds": 4.736738,
+      "remaining_runs": 95,
+      "remaining_seconds": 35995.263262
+    },
+    "tenant-b": {
+      "version": "0.2.0",
+      "tenant": "tenant-b",
+      "limits": {
+        "max_runs": 100,
+        "max_seconds": 36000
+      },
+      "runs": 5,
+      "settled_us": 2743747,
+      "imported_runs": 4,
+      "imported_us": 2072209,
+      "active_run": null,
+      "total_seconds": 2.743747,
+      "remaining_runs": 95,
+      "remaining_seconds": 35997.256253
+    }
+  },
+  "controller_sha256": "1bd3052eb9f6c7473617f8dee8499f8f4fce3f22878abb4d525189aa54d33045",
+  "before_verify": {
+    "tenant-a": {
+      "version": "0.2.0",
+      "tenant": "tenant-a",
+      "limits": {
+        "max_runs": 100,
+        "max_seconds": 36000
+      },
+      "runs": 4,
+      "settled_us": 3541869,
+      "imported_runs": 4,
+      "imported_us": 3541869,
+      "active_run": null,
+      "total_seconds": 3.541869,
+      "remaining_runs": 96,
+      "remaining_seconds": 35996.458131
+    },
+    "tenant-b": {
+      "version": "0.2.0",
+      "tenant": "tenant-b",
+      "limits": {
+        "max_runs": 100,
+        "max_seconds": 36000
+      },
+      "runs": 4,
+      "settled_us": 2072209,
+      "imported_runs": 4,
+      "imported_us": 2072209,
+      "active_run": null,
+      "total_seconds": 2.072209,
+      "remaining_runs": 96,
+      "remaining_seconds": 35997.927791
+    }
+  },
+  "quota_checks": {
+    "started": "2026-12-31T15:17:41.172268+00:00",
+    "normal_start": {
+      "tenant": "tenant-a",
+      "run_id": "e09c3fc10b82941a89d92c9d0e3bb658",
+      "container": "8d5e145b12b08ab7a0f65f4c9547c5694495cfa9a667bf650b4abc3d3661dcd4",
+      "uid": 41001,
+      "cgroup": {
+        "cpu.max": "50000 100000",
+        "memory.max": "268435456",
+        "pids.max": "64"
+      },
+      "lifetime_seconds": 1800,
+      "readonly": [
+        "/usr/local/bin/aipboot-v0.8",
+        "/app/aip"
+      ],
+      "network": "none",
+      "root_readonly": true,
+      "output_volume": "office-sandbox-tenant-a"
+    },
+    "last_allowed_start": {
+      "tenant": "tenant-b",
+      "run_id": "73e305eaeb7ff9cef413cbf44ac1b542",
+      "container": "6fa4c45ec372a3ca5af6a992dc5add7de997554841261eb324d74e43a76f9ead",
+      "uid": 41002,
+      "cgroup": {
+        "cpu.max": "50000 100000",
+        "memory.max": "268435456",
+        "pids.max": "64"
+      },
+      "lifetime_seconds": 2.256253,
+      "readonly": [
+        "/usr/local/bin/aipboot-v0.8",
+        "/app/aip"
+      ],
+      "network": "none",
+      "root_readonly": true,
+      "output_volume": "office-sandbox-tenant-b"
+    },
+    "timer": {
+      "StartedAt": "2026-12-31T15:17:42.223216195Z",
+      "FinishedAt": "2026-12-31T15:17:44.548622705Z",
+      "ExitCode": 0
+    },
+    "max_runs": {
+      "exit_code": 4,
+      "error": "Tenant quota exceeded",
+      "reason": "max_runs",
+      "bill": {
+        "version": "0.2.0",
+        "tenant": "tenant-b",
+        "limits": {
+          "max_runs": 6,
+          "max_seconds": 5
+        },
+        "runs": 6,
+        "settled_us": 5069153,
+        "imported_runs": 4,
+        "imported_us": 2072209,
+        "active_run": null,
+        "total_seconds": 5.069153,
+        "remaining_runs": 0,
+        "remaining_seconds": 0.0
+      },
+      "remaining_resources": {
+        "containers": [
+          "tenant-a"
+        ],
+        "volumes": [
+          "office-sandbox-tenant-a"
+        ]
+      }
+    },
+    "max_seconds": {
+      "exit_code": 4,
+      "error": "Tenant quota exceeded",
+      "reason": "max_seconds",
+      "bill": {
+        "version": "0.2.0",
+        "tenant": "tenant-b",
+        "limits": {
+          "max_runs": 100,
+          "max_seconds": 5
+        },
+        "runs": 6,
+        "settled_us": 5069153,
+        "imported_runs": 4,
+        "imported_us": 2072209,
+        "active_run": null,
+        "total_seconds": 5.069153,
+        "remaining_runs": 94,
+        "remaining_seconds": 0.0
+      },
+      "remaining_resources": {
+        "containers": [
+          "tenant-a"
+        ],
+        "volumes": [
+          "office-sandbox-tenant-a"
+        ]
+      }
+    },
+    "normal_inspect_after_denials": "8633643e0e515fd51cd01d3daec366b9053b72488202800a9c59c37f6f47ccfc",
+    "run_limit_only": {
+      "commands": [
+        "up tenant-b",
+        "verify"
+      ],
+      "exit_code": 4,
+      "error": "Tenant quota exceeded",
+      "reason": "max_runs",
+      "bill": {
+        "version": "0.2.0",
+        "tenant": "tenant-b",
+        "limits": {
+          "max_runs": 6,
+          "max_seconds": 36000
+        },
+        "runs": 6,
+        "settled_us": 5069153,
+        "imported_runs": 4,
+        "imported_us": 2072209,
+        "active_run": null,
+        "total_seconds": 5.069153,
+        "remaining_runs": 0,
+        "remaining_seconds": 35994.930847
+      }
+    }
+  },
+  "final_bills": {
+    "tenant-a": {
+      "version": "0.2.0",
+      "tenant": "tenant-a",
+      "limits": {
+        "max_runs": 100,
+        "max_seconds": 36000
+      },
+      "runs": 6,
+      "settled_us": 8525027,
+      "imported_runs": 4,
+      "imported_us": 3541869,
+      "active_run": null,
+      "total_seconds": 8.525027,
+      "remaining_runs": 94,
+      "remaining_seconds": 35991.474973
+    },
+    "tenant-b": {
+      "version": "0.2.0",
+      "tenant": "tenant-b",
+      "limits": {
+        "max_runs": 100,
+        "max_seconds": 36000
+      },
+      "runs": 6,
+      "settled_us": 5069153,
+      "imported_runs": 4,
+      "imported_us": 2072209,
+      "active_run": null,
+      "total_seconds": 5.069153,
+      "remaining_runs": 94,
+      "remaining_seconds": 35994.930847
+    }
+  },
+  "cleanup": {
+    "containers": [],
+    "volumes": []
+  },
+  "verify_finished": "2026-12-31T15:17:08.302439+00:00"
 }

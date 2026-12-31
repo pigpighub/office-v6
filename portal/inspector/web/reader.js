@@ -82,6 +82,82 @@ function listPipelines() {
 picker.closest('.pipeline-bar').after(catalog)
 picker.addEventListener('change', () => showPipeline())
 
+function reviewMarkdown(pack) {
+  // Keep file names and source text inert, even when they contain Markdown fences.
+  function fence(text, min) {
+    let size = min
+    for (const run of text.matchAll(/`+/g)) size = Math.max(size, run[0].length + 1)
+    return '`'.repeat(size)
+  }
+  function code(value) {
+    const text = String(value ?? '').replace(/[\r\n]+/g, ' ')
+    if (!text) return '未设置'
+    const ticks = fence(text, 1)
+    return ticks + (/^`|`$/.test(text) ? ' ' + text + ' ' : text) + ticks
+  }
+  const lines = [
+    `# ${code(names[pack.id] || pack.id)} 审查清单`, '',
+    `- AIP ID　${code(pack.id)}`,
+    `- 版本　${code(pack.version)}`,
+    `- 入口　${code(pack.entry)}`,
+    `- 自省包格式　${code(pack.schema_version)}`,
+    `- 清单 SHA-256　${code(pack.manifest_sha256)}`,
+    `- ${pack.stations.length} 个工位，${pack.skills.length} 个技能包`, '',
+    '## 工位和提示词', ''
+  ]
+  const files = []
+  function add(file, kind) {
+    const id = files.push({file, kind})
+    return `${code(file.name)} · ${code(file.path)} · ${file.bytes} 字节 · SHA-256 ${code(file.sha256)} · [正文 ${id}](#body-${id})`
+  }
+  const skillIds = new Map(pack.skills.map((file, i) => [file.path, i + 1]))
+  pack.stations.forEach((station, i) => {
+    lines.push(`### ${i + 1}. ${code(station.stage_id)}`, '',
+      `- [ ] 检查工位 ${code(station.graph_id)} / ${code(station.stage_id)} · ${code(station.station_dir)}`)
+    for (const file of promptFiles(station)) lines.push(`- [ ] 提示词 ${add(file, '提示词')}`)
+    for (const path of station.skill_paths) {
+      const n = skillIds.get(path)
+      lines.push(`- [技能包 ${n}](#skill-${n}) ${code(pack.skills[n - 1].name)} · ${code(path)}`)
+    }
+    lines.push('')
+  })
+  lines.push('## 全部技能包', '')
+  if (!pack.skills.length) lines.push('无技能包。', '')
+  pack.skills.forEach((file, i) => {
+    lines.push(`<a id="skill-${i + 1}"></a>`, '', `- [ ] 技能包 ${i + 1}　${add(file, '技能包')}`, '')
+  })
+  lines.push('## 正文索引', '')
+  files.forEach(({file, kind}, i) => {
+    lines.push(`- [正文 ${i + 1}](#body-${i + 1}) ${kind} · ${code(file.path)}`)
+  })
+  function block(text, language) {
+    const ticks = fence(text, 3)
+    lines.push(ticks + language, text + (text.endsWith('\n') ? '' : '\n') + ticks, '')
+  }
+  lines.push('', '## 流水线结构', '')
+  const stations = pack.stations.map(({prompts, ...station}) => ({
+    ...station, prompts: prompts.map(file => file.path)
+  }))
+  block(JSON.stringify({revision: pack.revision, stations}, null, 2), 'json')
+  lines.push('## 提示词和技能包正文', '')
+  files.forEach(({file, kind}, i) => {
+    lines.push(`<a id="body-${i + 1}"></a>`, '', `### 正文 ${i + 1} · ${kind} · ${code(file.path)}`, '')
+    block(file.content, 'markdown')
+  })
+  return lines.join('\n')
+}
+
+const exportReview = document.querySelector('#export-review')
+exportReview.onclick = () => {
+  const pack = packs[picker.value]
+  if (!pack) return
+  const link = document.createElement('a')
+  link.download = pack.id.replace(/[^\p{L}\p{N}._-]/gu, '_') + '-审查清单.md'
+  link.href = URL.createObjectURL(new Blob([reviewMarkdown(pack)], {type: 'text/markdown;charset=utf-8'}))
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(link.href), 30000)
+}
+
 const search = document.querySelector('#aip-search')
 const input = search.querySelector('input')
 const results = search.querySelector('#aip-results')
@@ -258,6 +334,7 @@ async function refreshCatalog() {
       listPipelines()
       if (previous?.manifest_sha256 !== packs[picker.value].manifest_sha256) showPipeline()
       input.disabled = false
+      exportReview.disabled = false
       if (!results.hidden) {
         input.focus()
         findMatches()

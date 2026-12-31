@@ -11,7 +11,11 @@ import secrets
 import shutil
 import socket
 import subprocess
+import sys
 
+VERSION = "0.2.0"
+SECOND = 1_000_000
+DEFAULT_LIMITS = {"max_runs": 100, "max_seconds": 36000}
 HERE = Path(__file__).resolve().parent
 STATE = Path.home() / ".local/state/office-tenant-sandbox"
 WORK = Path("/srv/office/workspaces")
@@ -54,8 +58,86 @@ def checked(path, digest):
 
 def record(name, run, event, **fields):
     with (STATE / "quota.jsonl").open("a") as log:
-        print(json.dumps(dict(time=now(), tenant=name, run_id=run, event=event,
+        print(json.dumps(dict(time=now(), version=VERSION, tenant=name, run_id=run, event=event,
                               quota=QUOTA, **fields)), file=log)
+
+
+def elapsed(start, finish):
+    delta = datetime.fromisoformat(finish.replace("Z", "+00:00")) - datetime.fromisoformat(
+        start.replace("Z", "+00:00"))
+    micros = delta // datetime.resolution
+    require(micros >= 0, "Invalid run timestamps")
+    return micros
+
+
+def save(account):
+    path = STATE / account["tenant"] / "ledger.json"
+    path.parent.mkdir(exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    with tmp.open("w") as stream:
+        json.dump(account, stream, indent=2)
+        stream.flush()
+        os.fsync(stream.fileno())
+    tmp.replace(path)
+
+
+def ledger(name):
+    path = STATE / name / "ledger.json"
+    if path.exists():
+        account = json.loads(path.read_text())
+        require(account["tenant"] == name, "Ledger tenant mismatch")
+        return account
+    # Import only paired pre-v0.2 events. A missing current ledger must not reset usage.
+    starts = {}
+    runs = micros = 0
+    log = STATE / "quota.jsonl"
+    if log.exists():
+        with log.open() as stream:
+            for row in map(json.loads, stream):
+                if row["tenant"] != name:
+                    continue
+                require("version" not in row, f"Restore missing ledger for {name}")
+                run = row["run_id"]
+                if row["event"] == "started":
+                    starts[run] = row["time"]
+                elif row["event"] == "destroyed" and run in starts:
+                    micros += elapsed(starts.pop(run), row["time"])
+                    runs += 1
+    require(not starts, f"Unsettled legacy runs for {name}")
+    account = dict(tenant=name, limits=DEFAULT_LIMITS.copy(), runs=runs, settled_us=micros,
+                   imported_runs=runs, imported_us=micros, active_run=None)
+    save(account)
+    return account
+
+
+def runtime(info):
+    state = info["State"]
+    return elapsed(state["StartedAt"], now() if state["Running"] else state["FinishedAt"])
+
+
+def bill(account):
+    usage = account["settled_us"]
+    if account["active_run"]:
+        run, info = active(account["tenant"])
+        require(run == account["active_run"], "Ledger run mismatch")
+        usage += runtime(info)
+    limits = account["limits"]
+    return dict(version=VERSION, **account, total_seconds=usage / SECOND,
+                remaining_runs=max(0, limits["max_runs"] - account["runs"]),
+                remaining_seconds=max(0, limits["max_seconds"] * SECOND - usage) / SECOND)
+
+
+def admit(account):
+    usage = bill(account)
+    for field in ("runs", "seconds"):
+        if not usage["remaining_" + field]:
+            reason = "max_" + field
+            record(account["tenant"], None, "denied", reason=reason, bill=usage)
+            print(json.dumps(dict(error="Tenant quota exceeded", reason=reason, bill=usage)),
+                  file=sys.stderr)
+            raise SystemExit(4)
+    require(not account["active_run"], "Run already exists; use down first")
+    return min(usage["remaining_seconds"], QUOTA["lifetime_seconds"])
 
 
 def volume(name):
@@ -70,9 +152,21 @@ def resources(name, run=None):
     return ids, volume(name) in vols
 
 
-def down(name, run):
+def down(account, run):
+    name = account["tenant"]
     ids, has_volume = resources(name, run)
     if ids:
+        # Read Docker's final timestamps before removing the container. A retry
+        # after a failed remove must never settle the same run twice.
+        if account["active_run"] == run:
+            docker("stop", "--time", "0", ids)
+            info = json.loads(docker("inspect", ids))[0]
+            require(not info["State"]["Running"], "Container still running")
+            duration = runtime(info)
+            account["settled_us"] += duration
+            account["active_run"] = None
+            save(account)
+            record(name, run, "settled", duration_us=duration)
         docker("rm", "-f", ids)
     if has_volume:
         docker("volume", "rm", volume(name))
@@ -94,7 +188,8 @@ def active(name):
     return run, info
 
 
-def up(name, image, run):
+def up(account, image, run, lifetime):
+    name = account["tenant"]
     uid = USERS[name]
     label = f"{LABEL}={run}"
     root = STATE / name / run
@@ -123,7 +218,10 @@ def up(name, image, run):
                  "--mount", f"type=bind,src={BOOT},dst={TOOL},readonly",
                  "--mount", f"type=bind,src={root},dst=/app/aip,readonly",
                  "--mount", f"type=volume,src={volume(name)},dst=/output,volume-nocopy",
-                 image, "sleep", str(q["lifetime_seconds"]))
+                 image, "sleep", f"{lifetime:.6f}")
+    account["runs"] += 1
+    account["active_run"] = run
+    save(account)
     _, info = active(name)
     mounts = {m["Destination"]: (m.get("Name", m["Source"]), m["RW"]) for m in info["Mounts"]}
     require(mounts == {TOOL: (str(BOOT), False), "/app/aip": (str(root), False),
@@ -138,8 +236,10 @@ def up(name, image, run):
     require(budget * 1000 == q["cpu_millis"] * period and int(memory) == q["memory_mib"] << 20
             and int(pids) == q["pids"], "cgroup limits not effective")
     limits = {"cpu.max": cpu, "memory.max": memory, "pids.max": pids}
-    record(name, run, "started", container=cid, image=image, cgroup=limits)
+    record(name, run, "started", container=cid, image=image, cgroup=limits,
+           lifetime_seconds=lifetime, limits=account["limits"])
     return dict(tenant=name, run_id=run, container=cid, uid=uid, cgroup=limits,
+                lifetime_seconds=lifetime,
                 readonly=[TOOL, "/app/aip"], network=cfg["NetworkMode"],
                 root_readonly=cfg["ReadonlyRootfs"], output_volume=volume(name))
 
@@ -184,39 +284,57 @@ def verify(rows):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["up", "inspect", "down", "verify"])
+    parser.add_argument("--version", action="version", version="tenant-sandbox v" + VERSION)
+    parser.add_argument("action", choices=["up", "inspect", "down", "verify", "bill", "limit"])
     parser.add_argument("tenant", nargs="?", choices=USERS)
+    parser.add_argument("--max-runs", type=int)
+    parser.add_argument("--max-seconds", type=int)
     args = parser.parse_args()
     if (args.action == "verify") != (args.tenant is None):
         parser.error("verify takes no tenant; all other commands require a tenant")
+    changes = {k: v for k, v in vars(args).items() if k in DEFAULT_LIMITS and v is not None}
+    if (args.action == "limit") != bool(changes) or any(v < 0 for v in changes.values()):
+        parser.error("only limit accepts and requires nonnegative --max-runs or --max-seconds")
     os.umask(0o077)
     STATE.mkdir(parents=True, exist_ok=True)
     with (STATE / "lock").open("w") as lock, ExitStack() as cleanup:
         fcntl.flock(lock, fcntl.LOCK_EX)
+        accounts = {n: ledger(n) for n in ([args.tenant] if args.tenant else USERS)}
+        if args.action in ("bill", "limit"):
+            account = accounts[args.tenant]
+            if changes:
+                require(not account["active_run"], "Use down before changing limits")
+                account["limits"].update(changes)
+                save(account)
+                record(args.tenant, None, "limit", limits=account["limits"])
+            print(json.dumps(bill(account), indent=2))
+            return
         if args.action == "down":
-            down(args.tenant, active(args.tenant)[0])
+            down(accounts[args.tenant], active(args.tenant)[0])
             return
         if args.action == "inspect":
             print(json.dumps(inspect(args.tenant), ensure_ascii=False))
             return
+        lifetimes = {n: admit(account) for n, account in accounts.items()}
         checked(BOOT, BOOT_HASH)
         # Avoid a new attestation-only image ID on every invocation.
         image = docker("build", "--provenance=false", "-q", "-t", "office-tenant-sandbox:v0.8",
                        "-", data=(HERE / "Dockerfile").read_text())
         rows = []
-        result = dict(host=socket.gethostname(), started=now(), image=image, quota=QUOTA,
+        result = dict(version=VERSION, host=socket.gethostname(), started=now(), image=image, quota=QUOTA,
                       compiler_sha256=BOOT_HASH, tenants=rows)
-        for name in ([args.tenant] if args.tenant else USERS):
+        for name, account in accounts.items():
             run = secrets.token_hex(16)
-            cleanup.callback(down, name, run)
-            rows.append(up(name, image, run))
-        if args.action == "up":
-            cleanup.pop_all()
-        else:
+            cleanup.callback(down, account, run)
+            rows.append(up(account, image, run, lifetimes[name]))
+        if args.action == "verify":
             verify(rows)
             cleanup.close()
             require(all(resources(n) == ("", False) for n in USERS), "Cleanup incomplete")
             result.update(finished=now(), containers_remaining=0, volumes_remaining=0)
+        result["bills"] = {n: bill(account) for n, account in accounts.items()}
+        if args.action == "up":
+            cleanup.pop_all()
         print(json.dumps(result, indent=2))
 
 

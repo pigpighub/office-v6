@@ -1,11 +1,15 @@
 :root { --bar: 58px }
 header { padding: 0 calc(var(--edge) + clamp(14px, 2.5vw, 40px)); justify-content: space-between }
-header nav { display: flex; gap: 20px }
+header nav { display: flex; align-items: center; gap: 20px }
+#export-review { color: var(--blue); font-size: 14px; font-weight: 600; padding: 7px 12px;
+  border: 1px solid #c6daff; background: #f4f8ff; border-radius: 8px }
+#export-review:enabled:hover { background: #e6efff; border-color: var(--blue) }
+#export-review:disabled { opacity: .55; cursor: default }
 header nav a { color: var(--muted); font-weight: 500 }
 header nav a:hover { color: var(--blue) }
 header .brand { color: var(--ink); font-size: 19px; font-weight: 650 }
 #example-link { display: none }
-#aip-search { position: relative; width: min(540px, 48vw); font-size: 14px }
+#aip-search { position: relative; width: min(540px, 48vw); min-width: 0; font-size: 14px }
 #aip-search label { display: flex; align-items: center; gap: 10px; padding: 0 12px; height: 38px;
   color: var(--muted); border: 1px solid var(--line); border-radius: 8px; background: var(--side) }
 #aip-search label:focus-within { background: white; color: var(--blue); border-color: var(--blue);
@@ -31,7 +35,7 @@ header .brand { color: var(--ink); font-size: 19px; font-weight: 650 }
 @media (max-width: 960px) {
   #inspector { height: auto }
 }
-@media (max-width: 760px) {
+@media (max-width: 840px) {
   :root { --bar: 106px }
   header { flex-wrap: wrap; gap: 0 8px; padding-block: 5px 8px }
   #aip-search { width: 100%; order: 3 }
@@ -57,4 +61,9 @@ header .brand { color: var(--ink); font-size: 19px; font-weight: 650 }
   #inspect-title { min-width: 0; flex-wrap: wrap }
   #file-info { font-size: 11px }
   .file-bar { flex-wrap: wrap }
+}
+@media (max-width: 460px) {
+  header .brand { font-size: 0; gap: 0 }
+  header nav { gap: 8px; font-size: 13px }
+  #export-review { font-size: 13px; padding: 7px }
 }
