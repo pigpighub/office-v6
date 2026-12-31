@@ -177,6 +177,7 @@ function rewriteLinks(dom, page) {
     const url = new URL(a.getAttribute('href'), github + page.book.path)
     if (!url.href.startsWith(github)) {
       a.href = url.href
+      if (url.origin === location.origin && /\.tar\.gz(?:\.sha256)?$/.test(url.pathname)) a.download = ''
       continue
     }
     const key = decodeURIComponent(url.pathname.split('/main/docs/')[1])
@@ -263,7 +264,7 @@ function renderPage(page) {
   const h1 = element('h1')
   h1.append(...title.childNodes)
   const meta = element('div', '', 'meta')
-  meta.append(element('span', catalog.version, 'version'), element('time', '更新日期 ' + book.updated))
+  meta.append(element('span', '手册 ' + catalog.version, 'version'), element('time', '更新日期 ' + book.updated))
   if (book.pages.length > 1) {
     const mode = link(page.full ? '按章节阅读' : '阅读完整单页',
       page.full ? hash(first.id) : hash(book.id) + (page !== first ? '-s' + (page.offset + 1) : ''))
@@ -349,6 +350,7 @@ function navigate() {
   drawer(false)
   closeSearch()
   $('#stations').open = false
+  $('#sdk').open = false
   const graph = location.hash === '#pipeline'
   $('#pipeline').hidden = !graph
   $('#reader').hidden = graph
@@ -471,6 +473,7 @@ document.addEventListener('keydown', event => {
     event.preventDefault()
     drawer(false)
     $('#stations').open = false
+    $('#sdk').open = false
     query.focus()
     query.select()
   }
@@ -479,10 +482,12 @@ document.addEventListener('keydown', event => {
     query.blur()
     drawer(false)
     $('#stations').open = false
+    $('#sdk').open = false
   }
 })
 document.addEventListener('click', event => {
   if (!event.target.closest('#search')) closeSearch()
+  if (!event.target.closest('#sdk') || event.target.closest('#sdk a')) $('#sdk').open = false
   if (!event.target.closest('#stations')) $('#stations').open = false
   const a = event.target.closest('a[href^="#"]')
   if (!a || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return

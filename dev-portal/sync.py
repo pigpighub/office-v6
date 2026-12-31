@@ -1,4 +1,5 @@
 """Build the handbook without rewriting its sources and publish only the dev site."""
+import argparse
 import hashlib
 import io
 import json
@@ -10,6 +11,8 @@ import tempfile
 import xml.etree.ElementTree as ET
 from datetime import date
 from pathlib import Path
+
+import build_sdk_bundle as sdk
 
 base = Path(__file__).resolve().parent
 docs = base.parent / 'docs'
@@ -174,11 +177,13 @@ def book(path, diagrams):
 
 
 def build(directory, *, refresh=True):
+    sdk.build(directory)
     if refresh:
         sync_pipelines()
     diagrams = {}
-    files = [docs / 'README.md', *(p for p in sorted(manual.rglob('*.md'))
-                                  if p.resolve().is_relative_to(manual.resolve()))]
+    files = [docs / 'README.md', *sorted(manual.glob('0[0-8]-*.md'))]
+    if len(files) != 10 or any(p.resolve() != p for p in files):
+        raise ValueError('Expected the public handbook 00–08')
     books = [book(p, diagrams) for p in files]
     if len({b['id'] for b in books}) != len(books):
         raise ValueError('Duplicate handbook file prefix')
@@ -214,11 +219,30 @@ def ssh(command):
 
 def publish(directory):
     # A handbook-only release must respect the same example list.
-    for filename in ('graphs.json', 'inspects.json'):
-        if set(json.loads((directory / filename).read_bytes())) != set(registered):
-            raise ValueError(f'Unexpected public catalog: {filename}')
+    graphs = json.loads((directory / 'graphs.json').read_bytes())
+    packs = json.loads((directory / 'inspects.json').read_bytes())
+    if set(packs) != set(registered) or graphs != {key: p['revision'] for key, p in packs.items()}:
+        raise ValueError('Unexpected public catalogs')
+    for key, pack in packs.items():
+        if pack['id'] != key or pack['schema_version'] != 'aip-inspect/v1' or graphs[key]['GraphID'] != key:
+            raise ValueError(f'Unexpected public manifest: {key}')
+    archive = (directory / sdk.ARCHIVE).read_bytes()
+    sdk.verify(archive)
+    if (directory / sdk.CHECKSUM).read_bytes() != sdk.checksum(archive):
+        raise ValueError('SDK checksum mismatch')
+    allowed = {*assets, 'docs.json', 'index.html', sdk.ARCHIVE, sdk.CHECKSUM}
+    allowed.update(json.loads((directory / 'docs.json').read_bytes())['diagrams'].values())
+    allowed.update(f'{digest((directory / name).read_bytes())}-{name}'
+                   for name in assets if name.endswith(('.css', '.js')))
+    if {p.name for p in directory.iterdir()} != allowed:
+        raise ValueError('Unexpected public assets')
     for file in directory.iterdir():
-        if any(name in file.read_bytes() for name in (b'novel-v39', b'aip-factory')):
+        if file.is_symlink() or not file.is_file():
+            raise ValueError(file.name)
+        if file.name == sdk.ARCHIVE:
+            continue
+        text = file.read_text('utf-8').casefold()
+        if any(name in text for name in sdk.PRIVATE):
             raise ValueError(f'Internal reference in public asset: {file.name}')
     stage = ssh('mktemp -d /tmp/office-dev.XXXXXXXX')
     if not re.fullmatch(r'/tmp/office-dev\.[a-zA-Z0-9]+', stage):
@@ -226,10 +250,11 @@ def publish(directory):
     subprocess.run(['scp', *map(str, directory.iterdir()), f'{host}:{stage}/'], check=True)
     # Keep recovery copies outside the web root. Switch the entry point last.
     print(ssh(f'''set -eu
+cd {stage}
+sha256sum -c {sdk.CHECKSUM}
 backup=$(mktemp -d "$HOME/office-dev-$(date +%Y%m%d-%H%M%S).XXXXXX")
 cp -R {root} "$backup/"
 echo "backup: $backup/dev"
-cd {stage}
 for file in *; do
   if [ "$file" != index.html ]; then
     sudo install -m 644 "$file" {root}/."$file".new
@@ -243,8 +268,11 @@ cd /tmp && rmdir {stage}'''))
 
 
 if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--keep-pipelines', action='store_true', help='Reuse the three public manifests')
+    args = parser.parse_args()
     temp = base.parent / '.tmp'
     temp.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=temp) as directory:
-        build(Path(directory))
+        build(Path(directory), refresh=not args.keep_pipelines)
         publish(Path(directory))

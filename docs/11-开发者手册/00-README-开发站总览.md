@@ -2,9 +2,17 @@
 
 OfficeOS SDK 与 AIP Boot 开发者手册 v2.0
 
-## AIP Boot v0.7 版本基线
+## 下载并核验 AIP Boot v0.8 SDK
 
-AIP Boot v0.7（提交 `c8a2e0b`）经两轮独立静态审阅后，剩余 P0 问题为 0。核心代码共 9 个 Go 文件、1,737 行，无第三方依赖。有关并行返工、运行取消、判定解析、临时目录和结果报告的处理方式，请参阅 [AIP-Boot框架开发者手册](03-AIP-Boot框架开发者手册.md)。
+[下载 SDK v0.8 源码包](https://dev.cnalzsy.top/aipboot-sdk-v0.8.tar.gz) · [SHA-256 校验文件](https://dev.cnalzsy.top/aipboot-sdk-v0.8.tar.gz.sha256)
+
+将两个文件保存到同一目录。在 Linux 上执行以下命令。校验通过后解压源码包。
+
+```bash
+sha256sum -c aipboot-sdk-v0.8.tar.gz.sha256 && tar -xzf aipboot-sdk-v0.8.tar.gz
+```
+
+使用 Go 1.25.0 或更高版本[编译命令行工具](04-快速上手-5分钟搭建第一个AIP.md#准备环境)。源码包包含 `agent-maker` 和 `factory-v2`。使用 `aipboot inspect` 导出 [`aip-inspect/v1` 自省清单](01-OfficeOS-SDK核心契约手册.md#自省清单)，查看工位提示词、技能包和运行图。开发站另提供政令 AIP 的[在线图谱](#pipeline)。
 
 管理站负责应用登记、版本和运行管理。生产站面向业务人员，提供任务输入、执行和结果查看。开发站面向开发者和 AI Agent，承载 **SDK、前后端框架、提示词编写方法论**与真机运行示例。
 
@@ -15,7 +23,7 @@ AIP Boot v0.7（提交 `c8a2e0b`）经两轮独立静态审阅后，剩余 P0 �
 | 2060 | Windows | 体验中心与轻量调度台。查看页面、提交任务、查看运行结果。 |
 | 4060 | Ubuntu | 开发中心与工厂重算力基地。执行所有 Linux 编译、验证和工厂试产任务。 |
 
-## factory-v2 真机试产基准
+## factory-v2 历史运行记录
 
 4060 上的前六单真机实产记录如下。示例位于 `aipboot/examples/factory-v2`。
 
@@ -26,17 +34,17 @@ AIP Boot v0.7（提交 `c8a2e0b`）经两轮独立静态审阅后，剩余 P0 �
 | `metricbox` | 持久化 HTTP 指标微服务 | 11 分 18 秒 | 自动总装 1.27 秒，12 路并发写入 + 重启恢复通过 |
 | `envdiff` | 发布前配置校验 CLI | 4 分 5 秒 | 原生 `run.sh` + `aipboot-v0.4`，一次通过，零自审误退 |
 | `coalrule` | 工业告警规则引擎 | 8 分 51 秒 | 57 项断言全部通过，原生进程退出码为 0 |
-| `cronlint` | Cron 校验与触发时间预测 | 8 分 31 秒 | `v0.7` 单次原生运行，触发 1 次 `check → build` 返工后 47/47 通过，原子重命名落盘 |
+| `cronlint` | Cron 校验与触发时间预测 | 8 分 31 秒 | 单次原生运行，触发 1 次 `check → build` 返工后 47/47 通过，原子重命名落盘 |
 
-### AIP Boot v0.6 返工路径
+### 查看返工路径
 
-4060 使用 `aipboot-v0.6 graph` 导出 `factory-v2`，确认主图包含两条返工边。总装检查失败时，`check → build` 重新构建。验收未通过时，`qa → build` 重新构建后再次执行总装检查和验收。两条边各允许返工 1 次。`run.sh` 只调用一次 `aipboot run`，已移除外层复跑循环。
+使用 `bin/aipboot graph aipboot/examples/factory-v2` 查看主图中的两条返工边。总装检查失败时，`check → build` 重新构建。验收未通过时，`qa → build` 重新构建后再次执行总装检查和验收。两条边各允许返工 1 次。`run.sh` 只调用一次 `aipboot run`，已移除外层复跑循环。
 
-## agent-maker 真机运行记录
+## agent-maker 历史运行记录
 
 4060 使用 AIP Boot v0.5（`36699ee`）创建“技术文档一致性审查 Agent”，总耗时 **10 分 8 秒**，经历 **1 次真实质检打回**。质检工位提供了一个跨版本、单位不同的样本。作者在 `doc-check` 技能中补充了样本、换算过程和结论，质检复算通过，出厂抽查通过。
 
-[使用 agent-maker 创建 Agent](03-AIP-Boot框架开发者手册.md)介绍订单、运行命令、`on_rework` 返工配置和交付文件。工位指令的编写方法请参阅[提示词架构与编写方法论](05-提示词架构与编写方法论.md)。
+[使用 agent-maker 创建 Agent](04-快速上手-5分钟搭建第一个AIP.md#使用-agent-maker-创建-agent)介绍订单、运行命令、`on_rework` 返工配置和交付文件。工位指令的编写方法请参阅[提示词架构与编写方法论](05-提示词架构与编写方法论.md)。
 
 ## 四大核心手册体系
 
@@ -63,6 +71,6 @@ AIP Boot v0.7（提交 `c8a2e0b`）经两轮独立静态审阅后，剩余 P0 �
 
 图中按用途分层。Web 应用可在执行回调中调用流水线。开发者负责将 HTTP 请求转换为流水线输入，并将输出转换为页面数据。
 
-## 选择本地模块
+## 导入 Go 包
 
-在 4060 上使用同级目录 `debugkit-wt-aipboot`（`feat/aipboot`，`36699ee`）和 `office-contract`。前者声明模块 `agi.local/debugkit`。请参阅[快速上手](04-快速上手-5分钟搭建第一个AIP.md)。
+SDK 模块路径为 `agi.local/debugkit`。在模块内导入 `agi.local/debugkit/aipboot`。源码包已包含独立编译所需的运行时和契约。有关宿主服务的详细信息，请参阅 [OfficeOS SDK 核心契约手册](01-OfficeOS-SDK核心契约手册.md)。

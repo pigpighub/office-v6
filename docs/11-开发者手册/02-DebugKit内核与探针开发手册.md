@@ -2,6 +2,8 @@
 
 本文介绍如何使用 `agi.local/debugkit` 装配计算图，使用 `agi.local/debugkit/contract` 定义节点、订阅事件并在提交前更改配置。示例适用于 Linux，使用 Go 1.25 或更高版本。文中的实现说明对应 DebugKit `1e931c7`。
 
+使用 AIP Boot v0.8 SDK 时，源码包提供独立运行所需的图编译、调度和内存存储。下文涉及的宿主服务、`Options.Runner` 和持久化后端属于完整的 DebugKit。查看编译结果和工位文件请参阅 [`aip-inspect/v1` 自省清单](01-OfficeOS-SDK核心契约手册.md#自省清单)。
+
 [计算图概览](#overview) · [数据模型](#model) · [运行时](#runtime) · [调试](#debug) · [完整示例](#examples) · [错误码](#errors)
 
 ## 第 1 章 · DebugKit 定位与计算图第一性原理 <a id="overview"></a>

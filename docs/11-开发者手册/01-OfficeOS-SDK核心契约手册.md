@@ -699,22 +699,19 @@ Get-Content -Encoding UTF8 .\line-count.json
 ### 相关文档
 [开发站总览](00-README-开发站总览.md) · [DebugKit](02-DebugKit内核与探针开发手册.md) · [AIP Boot](03-AIP-Boot框架开发者手册.md) · [快速上手](04-快速上手-5分钟搭建第一个AIP.md) · [提示词](05-提示词架构与编写方法论.md) · [前端实时框架](06-AIP前端实时框架架构边界.md)
 
-## 第 6 章 · aip-inspect/v1 自省清单与大屏透明注册契约
+## 第 6 章 · aip-inspect/v1 自省清单
 
-AIP 注册时须提供 `aip-inspect/v1` 自省清单。开发站根据同一份清单展示流水线、子图、工位提示词和技能包。打开[流水线图谱](#pipeline)，默认显示政令 AIP（`zhengling-aip`）。
+AIP Boot v0.8 使用 `aip-inspect/v1` 描述流水线、子图、工位提示词和技能包。公开开发站的[流水线图谱](#pipeline)只展示政令 AIP（`zhengling-aip`）、`agent-maker` 和 `factory-v2`。后两个示例随 SDK 分发。
 
-### 注册 AIP
+### 导出自省清单
 
-1. 将 AIP 目录放在 AIP Boot 仓库的 `aipboot/examples/` 下。目录中须包含 `aip.yaml`、引用的工作流和工位文件。
-2. 在 AIP Boot 仓库根目录执行以下命令，将自省清单保存在 AIP 目录中。将 `<id>` 替换为实际的目录名。
+在[编译 SDK](04-快速上手-5分钟搭建第一个AIP.md#准备环境)后，进入源码包根目录，执行以下命令。
 
 ```sh
-aipboot inspect aipboot/examples/<id> --out aipboot/examples/<id>/inspect.json
+bin/aipboot inspect aipboot/examples/agent-maker --out agent-maker.inspect.json
 ```
 
-3. 在 OfficeOS 仓库根目录执行 `python -X utf8 dev-portal/sync.py`。同步脚本自动发现 `aipboot/examples/*/inspect.json`，校验摘要和原文，按清单中的 `id` 合并并发布。新增 AIP 无需修改前端代码。修改配置、提示词或技能包后，请重新导出并同步。
-
-开发站在同步成功后显示新版本。导出的 `content` 会在公网完整展示。发布前请确认文件可公开阅读。
+导出操作仅写入本地文件。发布程序只校验和同步公开列表中的示例。清单包含提示词和技能包全文，分享前请核对 `content`。修改配置或工位文件后，请重新导出。
 
 ### 自省清单
 

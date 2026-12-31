@@ -1,0 +1,322 @@
+--- a/go.mod
++++ b/go.mod
+@@ -1,7 +1,3 @@
+ module agi.local/debugkit
+ 
+ go 1.25.0
+-
+-require agi.local/office-contract v0.0.0
+-
+-replace agi.local/office-contract => ../office-contract
+--- a/debugkit.go
++++ b/debugkit.go
+@@ -5,7 +5,6 @@
+ 	"context"
+ 
+ 	"agi.local/debugkit/contract"
+-	"agi.local/office-contract/compute"
+ )
+ 
+ // Materials 仅提供同一存储中的不可变材料，不开放运行根的提交方法。
+@@ -14,12 +13,11 @@
+ 	Get(ctx context.Context, ref contract.Ref) ([]byte, error)
+ }
+ 
+-// Options 的零值选择独立内存装配。Runner 仅供独立模式的本地工厂使用。
++// Options 的零值选择独立内存装配。
+ // 托管时必须指定 Binder，绑定失败不得回退到独立模式。未使用的能力可留空。
+ type Options struct {
+ 	Managed          bool
+ 	Binder           contract.Binder
+-	Runner           compute.Runner
+ 	Agents           contract.AgentHost
+ 	Store            contract.Store
+ 	Registry         contract.Registry
+--- a/runtime.go
++++ b/runtime.go
+@@ -6,11 +6,9 @@
+ 	"io/fs"
+ 
+ 	c "agi.local/debugkit/contract"
+-	"agi.local/debugkit/internal/agent"
+ 	"agi.local/debugkit/internal/engine"
+ 	"agi.local/debugkit/internal/graph"
+ 	"agi.local/debugkit/internal/journal"
+-	"agi.local/debugkit/internal/office"
+ 	"agi.local/debugkit/internal/registry"
+ 	"agi.local/debugkit/internal/versions"
+ )
+@@ -61,33 +59,39 @@
+ 		return nil, err
+ 	}
+ 	if o.Binder == nil {
+-		if o.Agents == nil && o.Runner != nil {
+-			o.Agents, err = agent.New(o.Store, o.Runner)
+-			if err != nil {
+-				return nil, err
+-			}
+-		}
+-		o.Binder, err = office.Open(office.Config{Assemble: func(_ c.Address, n c.Node, _ office.Services) (c.Bound, error) {
+-			switch n.Kind {
+-			case c.Native:
+-				return c.Bound{Registry: o.Registry}, nil
+-			case c.Agent:
+-				if o.Agents == nil {
+-					return c.Bound{}, errors.ErrUnsupported
+-				}
+-				return c.Bound{Agents: resolveHost{v, o.Agents}}, nil
+-			}
+-			return c.Bound{}, nil
+-		}})
+-		if err != nil {
+-			return nil, err
+-		}
++		o.Binder = localBinder{o.Registry, v, o.Agents}
+ 	}
+ 	ctrl, err := engine.New(c.Services{Store: o.Store, Compiler: compiler, Versions: v, Binder: o.Binder})
+ 	if err != nil {
+ 		return nil, err
+ 	}
+ 	return &runtime{o.Registry, o.Store, v, ctrl.(engine.Runtime)}, nil
++}
++
++// The standalone SDK binds stages without host services.
++type localBinder struct {
++	registry c.Registry
++	versions c.Versions
++	agents   c.AgentHost
++}
++
++func (b localBinder) Bind(ctx context.Context, _ c.Address, n c.Node) (c.Bound, error) {
++	if err := ctx.Err(); err != nil {
++		return c.Bound{}, err
++	}
++	if len(n.Grants) != 0 || len(n.Mounts) != 0 {
++		return c.Bound{}, errors.ErrUnsupported
++	}
++	switch n.Kind {
++	case c.Native:
++		return c.Bound{Registry: b.registry}, nil
++	case c.Agent:
++		if b.agents == nil {
++			return c.Bound{}, errors.ErrUnsupported
++		}
++		return c.Bound{Agents: resolveHost{b.versions, b.agents}}, nil
++	}
++	return c.Bound{}, nil
+ }
+ 
+ type resolveHost struct {
+--- a/internal/journal/store.go
++++ b/internal/journal/store.go
+@@ -1,6 +1,4 @@
+ // Package journal stores immutable objects and atomically publishes root indexes.
+-// A Volume provides atomic replacement, not cross-process locking. One host
+-// process owns a writable volume. Reopened handles share the index lock.
+ package journal
+ 
+ import (
+@@ -9,15 +7,11 @@
+ 	"crypto/sha256"
+ 	"encoding/hex"
+ 	"encoding/json"
+-	"errors"
+ 	"io/fs"
+ 	"maps"
+-	"path/filepath"
+-	"strings"
+ 	"sync"
+ 
+ 	c "agi.local/debugkit/contract"
+-	"agi.local/office-contract/storage"
+ )
+ 
+ type root struct {
+@@ -34,52 +28,17 @@
+ 	Requests map[string]map[string]request
+ }
+ type store struct {
+-	volume  storage.Volume
+-	path    string
+ 	lock    *sync.RWMutex
+ 	objects map[c.Ref][]byte
+ 	memory  index
+ }
+ 
+-var volumeLock sync.RWMutex
+ var _ c.StartStore = (*store)(nil)
+ 
+ func empty() index { return index{1, make(map[string]root), make(map[string]map[string]request)} }
+ 
+ func NewMemory() c.Store {
+ 	return &store{lock: new(sync.RWMutex), objects: make(map[c.Ref][]byte), memory: empty()}
+-}
+-
+-// New opens the application SQLite database at an absolute host path.
+-// Relative names retain the original single-writer Volume format for existing
+-// installations. They are never resolved relative to the process directory.
+-func New(volume storage.Volume, dbPath string) (c.Store, error) {
+-	if volume == nil {
+-		return nil, fs.ErrInvalid
+-	}
+-	if filepath.IsAbs(dbPath) {
+-		return openSQLite(volume, dbPath)
+-	}
+-	statePath := dbPath
+-	if !fs.ValidPath(statePath) || statePath == "." {
+-		return nil, fs.ErrInvalid
+-	}
+-	s := &store{volume: volume, path: statePath, lock: &volumeLock}
+-	s.lock.RLock()
+-	defer s.lock.RUnlock()
+-	idx, err := s.readIndex()
+-	if err != nil {
+-		return nil, err
+-	}
+-	for key, r := range idx.Roots {
+-		if key == "" || r.Generation == 0 {
+-			return nil, c.ErrJournalInconsistent
+-		}
+-		if _, err := s.get(r.Ref); err != nil {
+-			return nil, errors.Join(c.ErrJournalInconsistent, err)
+-		}
+-	}
+-	return s, nil
+ }
+ 
+ func digest(b []byte) c.Ref {
+@@ -97,16 +56,8 @@
+ 	if err := ctx.Err(); err != nil {
+ 		return "", err
+ 	}
+-	if s.volume == nil {
+-		if _, ok := s.objects[ref]; !ok {
+-			s.objects[ref] = bytes.Clone(data)
+-		}
+-	} else if _, err := s.get(ref); errors.Is(err, fs.ErrNotExist) {
+-		if err = s.volume.WriteAtomic(ctx, s.path+"."+string(ref), bytes.NewReader(data)); err != nil {
+-			return "", err
+-		}
+-	} else if err != nil {
+-		return "", err
++	if _, ok := s.objects[ref]; !ok {
++		s.objects[ref] = bytes.Clone(data)
+ 	}
+ 	return ref, nil
+ }
+@@ -115,25 +66,9 @@
+ 	if ref == "" {
+ 		return nil, fs.ErrInvalid
+ 	}
+-	if s.volume == nil {
+-		data, ok := s.objects[ref]
+-		if !ok {
+-			return nil, fs.ErrNotExist
+-		}
+-		return data, nil
+-	}
+-	if len(ref) != 64 || strings.ContainsAny(string(ref), "/\\") {
++	data, ok := s.objects[ref]
++	if !ok {
+ 		return nil, fs.ErrNotExist
+-	}
+-	if _, err := hex.DecodeString(string(ref)); err != nil {
+-		return nil, fs.ErrNotExist
+-	}
+-	data, err := fs.ReadFile(s.volume, s.path+"."+string(ref))
+-	if err != nil {
+-		return nil, err
+-	}
+-	if digest(data) != ref {
+-		return nil, c.ErrJournalInconsistent
+ 	}
+ 	return data, nil
+ }
+@@ -149,21 +84,7 @@
+ }
+ 
+ func (s *store) readIndex() (index, error) {
+-	if s.volume == nil {
+-		return s.memory, nil
+-	}
+-	data, err := fs.ReadFile(s.volume, s.path)
+-	if errors.Is(err, fs.ErrNotExist) {
+-		return empty(), nil
+-	}
+-	if err != nil {
+-		return index{}, err
+-	}
+-	var idx index
+-	if json.Unmarshal(data, &idx) != nil || idx.Schema != 1 || idx.Roots == nil || idx.Requests == nil {
+-		return index{}, c.ErrJournalInconsistent
+-	}
+-	return idx, nil
++	return s.memory, nil
+ }
+ 
+ func (s *store) Read(ctx context.Context, key string) (c.Ref, uint64, error) {
+@@ -191,15 +112,8 @@
+ 		return err
+ 	}
+ 	idx.Roots[key] = root{ref, expect + 1}
+-	if s.volume == nil {
+-		s.memory = idx
+-		return nil
+-	}
+-	data, err := json.Marshal(idx)
+-	if err != nil {
+-		return err
+-	}
+-	return s.volume.WriteAtomic(ctx, s.path, bytes.NewReader(data))
++	s.memory = idx
++	return nil
+ }
+ 
+ func (s *store) Commit(ctx context.Context, key string, expect uint64, ref c.Ref) error {
+@@ -311,12 +225,5 @@
+ 	for _, requests := range idx.Requests {
+ 		maps.DeleteFunc(requests, func(_ string, r request) bool { return r.Run == run })
+ 	}
+-	if s.volume == nil {
+-		return nil
+-	}
+-	b, err := json.Marshal(idx)
+-	if err != nil {
+-		return err
+-	}
+-	return s.volume.WriteAtomic(ctx, s.path, bytes.NewReader(b))
+-}
++	return nil
++}
+--- a/aipboot/examples/factory-v2/run.sh
++++ b/aipboot/examples/factory-v2/run.sh
+@@ -2,7 +2,7 @@
+ set -euo pipefail
+ base=$(pwd -P)
+ factory=$(cd "$(dirname "$0")" && pwd -P)
+-boot=${AIPBOOT:-$base/../agi-factory/bin/aipboot-v0.7}
++boot=${AIPBOOT:-"$factory/../../../bin/aipboot"}
+ order=${1:-$base/canary-metricbox.md}
+ work=${2:-$base/runs/metric}
+ mkdir -p "$(dirname "$work")"
+--- a/aipboot/examples/agent-maker/run.sh
++++ b/aipboot/examples/agent-maker/run.sh
+@@ -1,7 +1,7 @@
+ #!/usr/bin/env bash
+ set -euo pipefail
+ factory=$(cd "$(dirname "$0")" && pwd -P)
+-boot=${AIPBOOT:-/srv/office/workspaces/agi-factory/bin/aipboot-v0.7}
++boot=${AIPBOOT:-"$factory/../../../bin/aipboot"}
+ work=${2:-"$factory/../runs/maker-$(date +%s%N)"}
+ mkdir -p "$(dirname "$work")"
+ mkdir "$work"
+--- a/aipboot/examples/factory-v2/AGENTS.md
++++ b/aipboot/examples/factory-v2/AGENTS.md
+@@ -1,6 +1,6 @@
+ # Go 服务总装与验收
+ 
+-在 4060 工作区执行 `bash factory-v2/run.sh canary-metricbox.md runs/metric`。每单使用新的输出前缀。可通过 AIPBOOT 指定 aipboot-v0.6 路径。每次运行使用新的工作目录。
++在示例目录执行 `bash run.sh canary-metricbox.md runs/metric`。使用 `AIPBOOT` 指定 AIP Boot v0.8 可执行文件的绝对路径。每次运行使用新的工作目录。
+ 
+ 1. parallel-build 的 foreman 输出三份任务书。worker 并行交付接口说明、实现和黑盒验证脚本 verify.sh，启用 keep_artifacts。每路提交 product.md。
+ 2. check 读取上游材料清单中的本轮 worker 目录，核对三份报告，将其余文件按相对路径写入 assembled/。同路径冲突、出现 *_test.go、编译失败或 verify.sh 验证失败时，退回 build。assembly.log 保存文件来源、命令、输出和退出码。

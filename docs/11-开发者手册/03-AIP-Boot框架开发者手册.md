@@ -1,8 +1,8 @@
-# AIP Boot 后端流水线框架参考手册（v0.7）
+# AIP Boot 后端流水线框架参考手册（v0.8）
 
 AIP Boot 从 `aip.yaml` 加载流水线，将工位、子流程和返工条件编译为 DebugKit `Revision`。应用提供工位指令和执行器。每次运行接收一份任务书，返回末端输出或错误。
 
-本文对应 `debugkit-wt-aipboot` 提交 `012feb4`，包含 `c8a2e0b` 的 v0.7 框架和后续的 `factory-v2` 自审路径修复。Go 包路径为 `agi.local/debugkit/aipboot`。首次使用请参阅[实战上手教程](04-快速上手-5分钟搭建第一个AIP.md)。
+AIP Boot v0.8 对应源码提交 `d84c142`。使用 `inspect` 导出 `aip-inspect/v1` 自省清单。Go 包路径为 `agi.local/debugkit/aipboot`。首次使用请参阅[实战上手教程](04-快速上手-5分钟搭建第一个AIP.md)。
 
 | 使用场景 | 参考章节 |
 | --- | --- |
@@ -19,7 +19,7 @@ AIP Boot 从 `aip.yaml` 加载流水线，将工位、子流程和返工条件�
 
 ```yaml
 id: review
-version: "0.7"
+version: "0.8"
 entry: draft
 stages:
   - id: draft
@@ -44,7 +44,7 @@ stages:
 | 名称 | 类型 | 必填或默认值 | 取值和校验规则 | 错误信息 |
 | --- | --- | --- | --- | --- |
 | `id` | string | 文件必填 | 去掉首尾空白后须非空。主文件原值作为 `GraphID`。内联 `subgraph` 不单独检查此项 | `pipeline id required` |
-| `version` | string | `""` | 任意字符串。仅保留在规格中，不选择引擎版本，也不写入图 ID | 类型不匹配时返回 JSON 解码错误 |
+| `version` | string | `""` | 任意字符串。自省清单的 `version` 使用此值，不选择引擎版本，也不写入图 ID | 类型不匹配时返回 JSON 解码错误 |
 | `entry` | string | 是 | 必须精确匹配本层阶段 ID。内联子图也须指定 | `invalid entry %q` |
 | `stages` | StageSpec[] | 是 | 至少包含入口阶段。按数组顺序分配子图编号，执行顺序由路由决定 | 缺失或为空时返回 `invalid entry %q`，重复项见下表 |
 
@@ -269,6 +269,7 @@ stages:
 ```text
 aipboot check <aip-dir>
 aipboot graph <aip-dir>
+aipboot inspect <aip-dir> [--out <path>]
 aipboot run <aip-dir> --input FILE --work DIR --cmd TEMPLATE [--judge-cmd CMD]
 ```
 
@@ -276,6 +277,7 @@ aipboot run <aip-dir> --input FILE --work DIR --cmd TEMPLATE [--judge-cmd CMD]
 | --- | --- | --- |
 | `check` | `<GraphID> OK nodes=<总节点数> subgraphs=<子图数>` | 统计全部图，含辅助节点。子图数为图数减 1 |
 | `graph` | 编码为单行 JSON 的 `Revision`，末尾换行 | 含 `Graphs`、`Bindings` 等。`Config` 为材料引用，不直接内嵌工位指令 |
+| `inspect` | `aip-inspect/v1` JSON，使用 `--out` 时写入文件 | 编译运行图并读取提示词和技能包，不启动工位 |
 | `run` | 每次工位调用的日志、已发布报告路径、最终结果路径 | 使用给定任务、执行器和可选 Judge 创建应用并运行一次 |
 
 **检查范围。** `check` 和 `graph` 使用空 `Options`，不能注入 Judge 或自定义生命周期。需要 Judge 的配置会返回 `judge required`，即使 `run --judge-cmd` 能正常启动。自定义生命周期请在注册它的 Go 应用里调用 `Open`。检查通过不表示脚本、模型或输入文件可用。
@@ -357,7 +359,8 @@ run=<运行ID> failed_dir=<根目录>/failed: stage=<阶段> station="<目录>" 
 | 状态 | 退出码和判断依据 |
 | --- | --- |
 | CLI 正常完成 | 0。`run` 可从 `result=` 获取路径，业务结论需按末端报告协议读取 |
-| 参数、加载、安装、执行、裁决、熔断、发布或清理返回错误 | `main` 将错误写到标准错误并退出 1。不会原样转发工位子进程退出码 |
+| `inspect` 参数错误或返回 `ErrInvalidSpec` | 退出 2。其他子命令的用法错误退出 1 |
+| 其他加载、安装、执行、裁决、熔断、发布或清理错误 | `main` 将错误写到标准错误并退出 1。不会原样转发工位子进程退出码 |
 | 工位进程 | `exit` 记录进程退出码，信号终止可能为 -1，未启动成功可能没有该文件。非零退出不会自动触发业务返工 |
 | 结果已写入但打印路径失败 | 退出 1，错误为 `result published at %s; print path: …`。先检查该文件再决定是否重跑 |
 
@@ -370,6 +373,7 @@ run=<运行ID> failed_dir=<根目录>/failed: stage=<阶段> station="<目录>" 
 | `LoadSpec(dir)` | 加载文件、递归解析引用、设置默认值、检查目录和路由 | `PipelineSpec` |
 | `Compile(spec, store)` | 检查存储和流程 ID，再执行 `validate(p, "")` 和 `build`。存储为空或 ID 为空时返回 `store and pipeline id required` | `contract.Revision`，未安装 |
 | `Open(dir, runner, opts)` | 加载配置，检查执行器、重写次数、生命周期和 Judge，打开 DebugKit，注册 `aipboot@1`，使用 `rt.Materials()` 编译并调用 `rt.Install` | `*App` |
+| `Inspect(dir)` | 读取应用目录并编译图，收集工位文件和技能，计算清单摘要 | `*Manifest` |
 | `Check(dir)` | 沿 `Open` 的内部路径使用 `ExecAgentRunner{}` 和默认选项，安装后返回图 | `contract.Revision` |
 | `app.Run(ctx, input)` | 写入输入材料，从 `in` 启动运行，等待并解析输出，发布结果，处理工作目录 | `[]byte, error` |
 | `app.Runtime()` | 获取应用使用的 DebugKit 实例 | `debugkit.Runtime` |
@@ -549,7 +553,7 @@ stages:
 | `cmd/aipboot/main.go` | `cli`、`run`、`judge.Judge`、`runner.PublishReport`、`publishResult` |
 | `contract/graph.go`、`internal/engine/routing.go` | 图结构、成员汇合、反馈计数和熔断投递 |
 
-## aip-inspect/v1 自省清单与大屏透明注册契约
+## aip-inspect/v1 自省清单
 
 使用 AIP Boot v0.8 的 `aipboot inspect` 命令导出流水线拓扑、工位提示词和技能包。命令读取配置并编译图，不启动工位。
 
@@ -561,16 +565,16 @@ aipboot inspect <aip-dir> [--out <path>]
 
 | 参数 | 是否必填 | 说明 |
 | --- | --- | --- |
-| `<aip-dir>` | 是 | AIP 根目录，例如 `aipboot/examples/zhengling-aip` |
+| `<aip-dir>` | 是 | AIP 根目录，例如 `aipboot/examples/factory-v2` |
 | `--out <path>` | 否 | 将 UTF-8 JSON 写入指定文件。省略时输出到标准输出 |
 
-在 AIP Boot 仓库根目录执行以下命令。
+在解压并编译 SDK 后，进入源码包根目录执行以下命令。
 
 ```sh
-aipboot inspect aipboot/examples/zhengling-aip --out aipboot/examples/zhengling-aip/inspect.json
+bin/aipboot inspect aipboot/examples/factory-v2 --out factory-v2.inspect.json
 ```
 
-命令成功时退出码为 `0`。运行或文件读写失败时返回 `1`。参数或流水线配置校验失败时返回 `2`。
+命令成功时退出码为 `0`。运行或文件读写失败时返回 `1`。参数错误或返回 `ErrInvalidSpec` 时退出码为 `2`。
 
 ### 返回结果
 
@@ -602,6 +606,6 @@ JSON 顶层包含 `schema_version`（固定为 `aip-inspect/v1`）、`id`、`ver
 
 ### 在开发站查看
 
-在 OfficeOS 仓库根目录执行 `python -X utf8 dev-portal/sync.py`。脚本自动收录各 AIP 目录下的 `inspect.json`。对于已登记的 AIP，脚本也可读取 `receipts/inspect.json`。清单缺失或已过期时，脚本使用本机的 AIP Boot 命令，或将本机配置与 Markdown 文件传给 4060 上的 AIP Boot v0.8 导出清单。
+公开开发站只同步已登记的政令 AIP、`agent-maker` 和 `factory-v2`。导出清单不会自动注册或发布应用。
 
 同步后，[流水线图谱](#pipeline) 读取以 AIP ID 为键的 `inspects.json`。选择工位可查看提示词和关联技能包，选择**全部技能包**可查看当前 AIP 的全部技能包。同步脚本同时将各清单的 `revision` 写入 `graphs.json`。
