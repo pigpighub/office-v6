@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>成果索引 · OfficeOS</title>
+  <link rel="icon" href="/favicon.svg">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="/production/inspector/marked.umd.js"></script>
+  <script defer src="/production/inspector/purify.min.js"></script>
+  <script defer src="results.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap top">
+      <a class="brand" href="/" aria-label="OfficeOS"><img src="/favicon.svg" alt="" width="32" height="32"><b>OfficeOS</b></a>
+      <nav aria-label="切换站点">
+        <a href="/">管理站</a><a href="/production/">生产总站</a>
+        <a href="/production/inspector/">流水线图谱</a><a href="./" aria-current="page">成果索引</a>
+      </nav>
+      <span class="private"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg>仅内部可见</span>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="toolbar">
+      <h1>成果索引 <small id="total"></small></h1>
+      <label>
+        <svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+        <input type="search" placeholder="搜索标题或正文" aria-label="搜索标题或正文" aria-keyshortcuts="/" autocomplete="off" spellcheck="false" maxlength="256" disabled>
+        <kbd>/</kbd>
+      </label>
+    </div>
+    <div id="filters" role="group" aria-label="按分类筛选"></div>
+    <div id="status" role="status">正在读取成果…</div>
+    <div id="library"></div>
+    <section id="reader" hidden>
+      <div class="actions">
+        <button id="back">← 返回索引</button>
+        <button id="raw" aria-pressed="false">查看原文</button>
+        <button id="smaller" aria-label="缩小字号">A−</button>
+        <button id="larger" aria-label="增大字号">A+</button>
+      </div>
+      <div class="layout">
+        <aside><details open><summary>目录</summary><div id="toc"></div></details></aside>
+        <div class="paper">
+          <div id="meta"></div>
+          <h2 tabindex="-1"></h2>
+          <article></article>
+          <footer><button id="prev">上一篇</button><button id="up">返回顶部 ↑</button><button id="next">下一篇</button></footer>
+        </div>
+      </div>
+    </section>
+  </main>
+  <svg class="symbols" aria-hidden="true">
+    <symbol id="art0" viewBox="0 0 132 68">
+      <circle cx="86" cy="22" r="15" fill="#ffa963"/>
+      <path d="M0 68 43 29l18 15L98 7l34 28v33" fill="#92cbbd"/>
+      <path d="m31 68 41-33 15 11 29-24 16 11v35" fill="#439683"/>
+      <path d="M53 68q31-24 79-23v23" fill="#14645b"/>
+      <path d="M66 15q4-2 8 2 3-6 8-6M44 23q3-1 6 1 2-4 6-4" stroke="#13665a" fill="none"/>
+    </symbol>
+    <symbol id="art1" viewBox="0 0 132 68">
+      <path d="M6 68v-6h126v6M16 59v-6h116v6M21 23 77 2l55 21v6H21" fill="#5489c7"/>
+      <path d="M36 21 77 7l41 14" fill="#bad9f8"/>
+      <path d="M27 31h12v20H27zm22 0h12v20H49zm22 0h12v20H71zm22 0h12v20H93zm22 0h12v20h-12z" fill="#81adde"/>
+      <path d="M21 26h111M16 56h116M6 65h126" stroke="#345f9c" stroke-width="3"/>
+    </symbol>
+    <symbol id="art2" viewBox="0 0 132 68">
+      <path d="M11 68V47l30-17v13l30-17v42M88 55l3-46h13l3 46m6 0 2-36h10l2 36" fill="#e4ad71"/>
+      <path d="M42 68V51l29-16v13l30-16v12l31-16v40" fill="#b66332"/>
+      <path d="M51 58h14m8 0h14m8 0h14m8 0h14M91 17h14m9 9h12" stroke="#ffdfac" stroke-width="5"/>
+    </symbol>
+    <symbol id="art3" viewBox="0 0 132 68">
+      <path d="M14 68V53h21v15M44 68V42h21v26M74 68V32h21v36M104 68V14h21v54" fill="#af9fdb"/>
+      <path d="M4 53 49 23l22 1 34-21m-15 0h15v14" fill="none" stroke="#64449f" stroke-width="4"/>
+      <path d="M14 68h21v-8H14m30 8h21V50H44m30 18h21V40H74m30 28h21V22h-21" fill="#8063ba"/>
+    </symbol>
+  </svg>
+</body>
+</html>
