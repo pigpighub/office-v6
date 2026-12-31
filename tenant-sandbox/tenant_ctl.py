@@ -13,7 +13,7 @@ import socket
 import subprocess
 import sys
 
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 SECOND = 1_000_000
 DEFAULT_LIMITS = {"max_runs": 100, "max_seconds": 36000}
 HERE = Path(__file__).resolve().parent
@@ -166,7 +166,8 @@ def down(account, run):
             account["settled_us"] += duration
             account["active_run"] = None
             save(account)
-            record(name, run, "settled", duration_us=duration)
+            record(name, run, "settled", duration_us=duration,
+                   started_at=info["State"]["StartedAt"], finished_at=info["State"]["FinishedAt"])
         docker("rm", "-f", ids)
     if has_volume:
         docker("volume", "rm", volume(name))
@@ -285,7 +286,8 @@ def verify(rows):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--version", action="version", version="tenant-sandbox v" + VERSION)
-    parser.add_argument("action", choices=["up", "inspect", "down", "verify", "bill", "limit"])
+    parser.add_argument("action", choices=["up", "inspect", "run-inspect", "down",
+                                           "verify", "bill", "limit"])
     parser.add_argument("tenant", nargs="?", choices=USERS)
     parser.add_argument("--max-runs", type=int)
     parser.add_argument("--max-seconds", type=int)
@@ -327,6 +329,13 @@ def main():
             run = secrets.token_hex(16)
             cleanup.callback(down, account, run)
             rows.append(up(account, image, run, lifetimes[name]))
+        if args.action == "run-inspect":
+            # Keep admission, inspect, settlement and the returned bill under one lock.
+            manifest = inspect(args.tenant)
+            cleanup.close()
+            print(json.dumps(dict(tenant=args.tenant, run_id=rows[0]["run_id"],
+                                  inspect=manifest, bill=bill(accounts[args.tenant]))))
+            return
         if args.action == "verify":
             verify(rows)
             cleanup.close()

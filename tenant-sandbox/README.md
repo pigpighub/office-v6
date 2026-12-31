@@ -1,13 +1,78 @@
-# 在 4060 上使用 tenant-sandbox v0.2.0
+# 在 4060 上使用 tenant-sandbox v0.3.0
 
-在 4060 的 `/srv/office/tenant-sandbox/` 下，使用 Python 3、Docker Engine 和 cgroup v2 运行以下命令。脚本使用本机 Docker 守护进程。运行账号需要有 Docker 操作权限。
+使用本地控制面 API 查询本租户的配额、运行自省并导出账单。服务仅监听 `127.0.0.1`，与命令行共用 4060 上的 Docker Engine、文件锁和账本。运行账号需要有 Docker 操作权限。实测环境为 Python 3.12 和 cgroup v2。参见 [v0.3.0 实测回执](receipts/4060-v03.json)。
+
+## 启动服务
+
+在 4060 上执行以下命令。示例为两个租户分别生成临时令牌，使用系统分配的端口。也可以通过 `--port` 指定空闲的本地测试端口（1024 至 65535）。请勿占用线上端口。
+
+```sh
+cd /srv/office/tenant-sandbox
+TENANT_A_TOKEN=$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')
+TENANT_B_TOKEN=$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')
+TENANT_A_TOKEN="$TENANT_A_TOKEN" TENANT_B_TOKEN="$TENANT_B_TOKEN" python3 -B tenant_api.py --port 0 &
+api_pid=$!
+```
+
+启动成功后，标准输出返回 `version`、`host` 和 `port`。令牌缺失、格式错误或重复时，服务启动失败。每个租户只使用自己的令牌。令牌由服务启动时读取，修改后需重启服务。
+
+## 调用 API
+
+将 `{id}` 替换为 `tenant-a` 或 `tenant-b`。除健康检查外，请在请求头中设置 `Authorization: Bearer <token>`。无需传入查询参数和请求体。请求成功时返回 HTTP 200 和 JSON 数据。
+
+| 请求方法 | 请求路径 | 响应参数 |
+| --- | --- | --- |
+| GET | `/health` | `status` 为 `ok`，`version` 为服务版本。仅检查 HTTP 服务 |
+| GET | `/tenants/{id}/quota` | `tenant`、`limits`、`runs`、`total_seconds`、`remaining_runs`、`remaining_seconds` |
+| POST | `/tenants/{id}/run-inspect` | `tenant`、`run_id`、`inspect` 和结算后的 `bill`。其中 `inspect` 为本次运行生成的完整 `aip-inspect/v1` 清单 |
+| GET | `/tenants/{id}/bill` | 当前租户的完整账单，与 `tenant_ctl.py bill` 输出的字段一致 |
+
+服务按顺序处理请求。`run-inspect` 检查本租户配额，启动一个容器，运行固定示例 `agent-maker` 的自省，结算用量并清理本次容器、卷和示例目录。每次成功启动计一次，重复提交会重新计算用量。查询配额和账单不增加用量。已通过 `up` 启动容器时，请先执行 `down`。
+
+### 请求示例
+
+在同一终端中，将 `<port>` 替换为启动时返回的端口。以下示例使用租户 A 的令牌。
+
+```sh
+base='http://127.0.0.1:<port>'
+tenant_a_request() {
+  printf 'Authorization: Bearer %s\n' "$TENANT_A_TOKEN" | curl -fsS -H @- "$@"
+}
+curl -fsS "$base/health"
+tenant_a_request "$base/tenants/tenant-a/quota"
+tenant_a_request -X POST "$base/tenants/tenant-a/run-inspect"
+tenant_a_request "$base/tenants/tenant-a/bill" -o tenant-a.json
+```
+
+使用完毕后，执行以下命令停止服务。服务收到 SIGTERM 或 SIGINT 后，等待当前请求处理完毕再退出。
+
+```sh
+kill -TERM "$api_pid"
+wait "$api_pid"
+unset TENANT_A_TOKEN TENANT_B_TOKEN
+```
+
+### HTTP 状态码和退出码
+
+| HTTP 状态码 | 说明 |
+| --- | --- |
+| 400 | 租户接口收到非空请求体或不支持的传输编码 |
+| 401 | 未提供有效的 Bearer 令牌，或重复设置 Authorization 请求头 |
+| 403 | 令牌所属租户与路径中的租户不一致。仅返回 `{"error":"Forbidden"}`，不读取目标租户账本或执行自省 |
+| 404、405 | 路径不存在，或 GET、POST 与接口要求不符 |
+| 429 | 次数或时长已用尽。返回 `error`、`reason`、本租户的 `bill` 和 `exit_code: 4`。服务继续运行 |
+| 500 | 沙箱命令执行失败。请检查服务标准错误输出 |
+
+命令行退出码为 `0` 表示成功，`1` 表示运行失败，`2` 表示启动参数或令牌配置错误，`4` 表示配额已用尽。HTTP 429 对应 `tenant_ctl.py run-inspect` 的退出码 4。
+
+## 验证双租户隔离
 
 ```sh
 cd /srv/office/tenant-sandbox
 python3 tenant_ctl.py verify
 ```
 
-命令同时启动 `tenant-a` 和 `tenant-b`，分别向各自的 `/output/owner` 和随机命名的文件写入标记。两个容器各执行一次 `aipboot-v0.8 inspect /app/aip`。脚本核对清单、挂载点和 cgroup 限额，确认两个容器只能读取自己的标记。验证完成后，脚本删除本次容器、数据卷和示例目录，并将 JSON 输出到标准输出。参见 [4060 实测回执](receipts/4060.json)。
+命令同时启动 `tenant-a` 和 `tenant-b`，分别向各自的 `/output/owner` 和随机命名的文件写入标记。两个容器各执行一次 `aipboot-v0.8 inspect /app/aip`。脚本核对清单、挂载点和 cgroup 限额，确认两个容器只能读取自己的标记。验证完成后，脚本删除本次容器、数据卷和示例目录，并将 JSON 输出到标准输出。参见 [v0.2.0 实测回执](receipts/4060.json)。
 
 ## 单独管理租户
 
@@ -16,6 +81,8 @@ python3 tenant_ctl.py up tenant-a
 python3 tenant_ctl.py inspect tenant-a
 python3 tenant_ctl.py down tenant-a
 ```
+
+如需在一次命令中完成启动、自省、结算和清理，可直接执行 `python3 tenant_ctl.py run-inspect tenant-a`。
 
 将 `tenant-a` 替换为 `tenant-b` 即可管理另一个租户。`up` 构建镜像并按镜像 ID 启动容器。同名容器或数据卷已存在时，创建失败。`inspect` 输出完整的 `aip-inspect/v1` 清单。`down` 结算时长并按运行 ID 清理资源。容器自动退出后，仍需执行 `down`。
 
@@ -37,11 +104,11 @@ python3 tenant_ctl.py bill tenant-b > tenant-b.json
 | `active_run`、`settled_us` | 待结算的运行 ID 和已结算的累计微秒数 |
 | `imported_runs`、`imported_us` | 已计入累计用量的旧版次数和估算时长（微秒） |
 
-`up` 和 `verify` 在构建镜像、创建容器和卷之前检查配额。达到任一上限时，命令向标准错误输出包含 `reason` 和账单的 JSON，**退出码为 4**。`max_runs` 表示次数用尽，`max_seconds` 表示时长用尽。拒绝启动不增加用量。双租户验证先检查双方，通过后各计一次。单次运行的 `sleep` 时长取 1,800 秒和剩余秒数中的较小值。账单使用 Docker 的 `StartedAt` 和 `FinishedAt`，包含启动和退出开销，实际时长可能略超设置值。
+`up`、`run-inspect` 和 `verify` 在构建镜像、创建容器和卷之前检查配额。达到任一上限时，命令向标准错误输出包含 `reason` 和账单的 JSON，**退出码为 4**。`max_runs` 表示次数用尽，`max_seconds` 表示时长用尽。拒绝启动不增加用量。双租户验证先检查双方，通过后各计一次。单次运行的 `sleep` 时长取 1,800 秒和剩余秒数中的较小值。账单使用 Docker 的 `StartedAt` 和 `FinishedAt`，包含启动和退出开销，实际时长可能略超设置值。
 
 每个租户的账本保存在宿主机 `~/.local/state/office-tenant-sandbox/<租户>/ledger.json`。控制程序持有文件锁时检查配额并原子替换账本。首次升级按旧版 `quota.jsonl` 中配对的 `started` 和 `destroyed` 时间估算历史用量。备份和恢复时同时保留账本和事件日志。
 
-[4060 实测回执](receipts/4060.json)中的 `bills` 为双租户验证后的账单。`quota_checks` 记录单独调整 `tenant-b` 上限后的实际命令结果，包括次数用尽、时长用尽和 `tenant-a` 继续自省。`final_bills` 为恢复原上限后的账单。`cleanup` 列出最终剩余的容器和卷。
+[v0.2.0 实测回执](receipts/4060.json)中的 `bills` 为双租户验证后的账单。`quota_checks` 记录单独调整 `tenant-b` 上限后的实际命令结果，包括次数用尽、时长用尽和 `tenant-a` 继续自省。`final_bills` 为恢复原上限后的账单。`cleanup` 列出最终剩余的容器和卷。
 
 ## 挂载目录和资源限制
 
