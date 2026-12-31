@@ -1,8 +1,11 @@
 """Build the handbook without rewriting its sources and publish only the dev site."""
 import hashlib
+import io
 import json
 import re
+import shutil
 import subprocess
+import tarfile
 import tempfile
 import xml.etree.ElementTree as ET
 from datetime import date
@@ -13,11 +16,118 @@ docs = base.parent / 'docs'
 manual = docs / '11-开发者手册'
 host = 'oci-sg-arm'
 root = '/srv/office-sites/v5.7.2/officeos/dev'
-assets = ['style.css', 'site.js', 'graph.js', 'graphs.json', 'marked.umd.js', 'purify.min.js']
+assets = ['style.css', 'site.js', 'graph.js', 'graphs.json', 'inspects.json', 'marked.umd.js', 'purify.min.js']
+examples = base.parents[1] / 'debugkit-wt-aipboot' / 'aipboot' / 'examples'
+registered = ['zhengling-aip', 'aip-factory', 'agent-maker', 'factory-v2']
 
 
 def digest(data):
     return hashlib.sha256(data).hexdigest()[:12]
+
+
+def inspect_sources(directory):
+    """Only send pipeline inputs to the compiler, never orders, runs or receipts."""
+    inputs = {}
+    for pattern in ('aip.yaml', 'workflows/**/*.yaml', 'stations/**/*.md', 'skills/**/SKILL.md'):
+        for path in sorted(directory.glob(pattern)):
+            if not path.resolve(strict=True).is_relative_to(directory.resolve()):
+                raise ValueError(f'Path outside AIP: {path}')
+            inputs[path.relative_to(directory).as_posix()] = path
+    if 'aip.yaml' not in inputs:
+        raise FileNotFoundError(directory / 'aip.yaml')
+    return inputs
+
+
+def export_manifest(directory, inputs):
+    # Use the actual compiler for use/parallel expansion, loops, defaults and skill binding.
+    cli = shutil.which('aipboot')
+    if cli:
+        return json.loads(subprocess.check_output([cli, 'inspect', directory]))
+
+    # Native Linux CLI on 4060. The compiler includes the absolute station path
+    # in Config refs, so use a stable staging path and acquire it exclusively.
+    stream = io.BytesIO()
+    with tarfile.open(fileobj=stream, mode='w:gz', dereference=True) as archive:
+        for name, path in inputs.items():
+            archive.add(path, arcname=name, recursive=False)
+    stage = '/tmp/office-dev-inspect-' + digest(directory.name.encode())
+    command = f'''set -eu
+umask 077
+mkdir {stage}
+trap 'rm -rf -- {stage}' EXIT
+tar -xzf - -C {stage}
+/srv/office/workspaces/agi-factory/bin/aipboot-v0.8 inspect {stage}'''
+    return json.loads(subprocess.check_output(['ssh', '-T', '4060', command], input=stream.getvalue()))
+
+
+def verify_manifest(pack, inputs):
+    body = {key: value for key, value in pack.items() if key != 'manifest_sha256'}
+    encoded = json.dumps(body, sort_keys=True, ensure_ascii=False, separators=(',', ':'))
+    encoded = encoded.replace('\u2028', '\\u2028').replace('\u2029', '\\u2029')
+    if (pack['schema_version'] != 'aip-inspect/v1' or pack['id'] != pack['revision']['GraphID']
+            or hashlib.sha256(encoded.encode()).hexdigest() != pack['manifest_sha256']):
+        raise ValueError(f"Invalid manifest: {pack['id']}")
+    revision = pack['revision']
+
+    def stages(key):
+        for node in revision['Graphs'][key]['Nodes']:
+            if node['Kind'] == 'graph':
+                yield from stages(node['Target'])
+            elif not node['ID'].startswith('$'):
+                yield node['ID']
+
+    if list(stages(revision['Root'])) != [s['stage_id'] for s in pack['stations']]:
+        raise ValueError(f"Station order differs from revision: {pack['id']}")
+    skills = {skill['path'] for skill in pack['skills']}
+    expected = {name for name in inputs if name.startswith('skills/')}
+    files = list(pack['skills'])
+    for station in pack['stations']:
+        prefix = station['station_dir'] + '/'
+        if (not set(station['skill_paths']) <= skills
+                or station['prompts'][0]['path'] != prefix + 'AGENTS.md'):
+            raise ValueError(f"Invalid binding: {station['stage_id']}")
+        expected.update(name for name in inputs if name.startswith(prefix))
+        files.extend(station['prompts'])
+    if expected != {file['path'] for file in files}:
+        raise ValueError(f"Document inventory differs from local files: {pack['id']}")
+    for file in files:
+        path = file['path']
+        data = inputs[path].read_bytes()
+        if (len(data) != file['bytes'] or data != file['content'].encode()
+                or hashlib.sha256(data).hexdigest() != file['sha256']):
+            raise ValueError(f'Outdated document: {path}')
+
+
+def sync_pipelines():
+    # A new AIP registers by exporting inspect.json in its example directory.
+    directories = [examples / name for name in registered]
+    for path in sorted(examples.glob('*/inspect.json')):
+        if path.parent not in directories:
+            directories.append(path.parent)
+    packs = {}
+    for directory in directories:
+        inputs = inspect_sources(directory)
+        latest = max(path.stat().st_mtime_ns for path in inputs.values())
+        for path in (directory / 'inspect.json', directory / 'receipts' / 'inspect.json'):
+            if not path.is_file() or path.stat().st_mtime_ns < latest:
+                continue
+            try:
+                pack = json.loads(path.read_bytes())
+                verify_manifest(pack, inputs)
+            except (KeyError, IndexError, TypeError, ValueError) as error:
+                print('Regenerating', path, error)
+                continue
+            break
+        else:
+            pack = export_manifest(directory, inputs)
+            verify_manifest(pack, inputs)
+        if pack['id'] in packs:
+            raise ValueError(f"Duplicate AIP: {pack['id']}")
+        packs[pack['id']] = pack
+        print(pack['id'], len(pack['stations']), 'stations,', len(pack['skills']), 'skills,', pack['manifest_sha256'])
+    graphs = {name: pack['revision'] for name, pack in packs.items()}
+    for name, data in [('inspects.json', packs), ('graphs.json', graphs)]:
+        (base / name).write_bytes((json.dumps(data, ensure_ascii=False, indent=2) + '\n').encode())
 
 
 def outline(lines, diagrams):
@@ -67,6 +177,7 @@ def book(path, diagrams):
 
 
 def build(directory):
+    sync_pipelines()
     diagrams = {}
     files = [docs / 'README.md', *(p for p in sorted(manual.rglob('*.md'))
                                   if p.resolve().is_relative_to(manual.resolve()))]

@@ -1,0 +1,1351 @@
+{
+  "zhengling-aip": {
+    "schema_version": "aip-inspect/v1",
+    "id": "zhengling-aip",
+    "version": "0.1.0",
+    "entry": "decree",
+    "manifest_sha256": "f504c68cad11c1ef5910faababc0ea5e63836ee8fecb426dc05490b3364e6d44",
+    "revision": {
+      "GraphID": "zhengling-aip",
+      "Root": "main",
+      "Graphs": {
+        "main": {
+          "ID": "main",
+          "Nodes": [
+            {
+              "ID": "decree",
+              "Kind": "go",
+              "Target": "aipboot@1",
+              "Inputs": [
+                "in"
+              ],
+              "Outputs": [
+                "out"
+              ],
+              "Config": "b31b4d95b9fee8b882495f194b0df356b8e6100c41ef82c746748e80815ad784",
+              "Grants": null,
+              "Mounts": null,
+              "Join": "",
+              "Sources": null
+            },
+            {
+              "ID": "dispatch",
+              "Kind": "go",
+              "Target": "aipboot@1",
+              "Inputs": [
+                "in"
+              ],
+              "Outputs": [
+                "out"
+              ],
+              "Config": "5e08a454d724b8a95ffdd5c18e3349de70d1767df01716e3cfc4d07e332c71d7",
+              "Grants": null,
+              "Mounts": null,
+              "Join": "",
+              "Sources": null
+            },
+            {
+              "ID": "$trip.regression",
+              "Kind": "go",
+              "Target": "aipboot@1",
+              "Inputs": [
+                "in"
+              ],
+              "Outputs": [
+                "out"
+              ],
+              "Config": "",
+              "Grants": null,
+              "Mounts": null,
+              "Join": "",
+              "Sources": null
+            },
+            {
+              "ID": "regression",
+              "Kind": "go",
+              "Target": "aipboot@1",
+              "Inputs": [
+                "in"
+              ],
+              "Outputs": [
+                "out",
+                "rework"
+              ],
+              "Config": "b29a3e44ee2e7a465b8ea95bdac934d3fbb7605c0aceaa9686fae7455b9996b3",
+              "Grants": null,
+              "Mounts": null,
+              "Join": "",
+              "Sources": null
+            },
+            {
+              "ID": "archive",
+              "Kind": "graph",
+              "Target": "main.3",
+              "Inputs": [
+                "in"
+              ],
+              "Outputs": [
+                "out"
+              ],
+              "Config": "",
+              "Grants": null,
+              "Mounts": null,
+              "Join": "",
+              "Sources": null
+            }
+          ],
+          "Edges": [
+            {
+              "ID": "e0",
+              "From": {
+                "Node": "decree",
+                "Port": "out"
+              },
+              "To": {
+                "Node": "dispatch",
+                "Port": "in"
+              },
+              "Loop": ""
+            },
+            {
+              "ID": "e1",
+              "From": {
+                "Node": "dispatch",
+                "Port": "out"
+              },
+              "To": {
+                "Node": "regression",
+                "Port": "in"
+              },
+              "Loop": ""
+            },
+            {
+              "ID": "e2",
+              "From": {
+                "Node": "regression",
+                "Port": "out"
+              },
+              "To": {
+                "Node": "archive",
+                "Port": "in"
+              },
+              "Loop": ""
+            },
+            {
+              "ID": "e3",
+              "From": {
+                "Node": "regression",
+                "Port": "rework"
+              },
+              "To": {
+                "Node": "decree",
+                "Port": "in"
+              },
+              "Loop": "regression"
+            }
+          ],
+          "Loops": [
+            {
+              "ID": "regression",
+              "Limit": 3,
+              "Trip": {
+                "Node": "$trip.regression",
+                "Port": "in"
+              }
+            }
+          ]
+        },
+        "main.3": {
+          "ID": "main.3",
+          "Nodes": [
+            {
+              "ID": "archive",
+              "Kind": "go",
+              "Target": "aipboot@1",
+              "Inputs": [
+                "in"
+              ],
+              "Outputs": [
+                "out"
+              ],
+              "Config": "26f40376c78b7de4b1c35cfb8d2a1150b54d96c5fed837df2ae009eb071d008e",
+              "Grants": null,
+              "Mounts": null,
+              "Join": "",
+              "Sources": null
+            }
+          ],
+          "Edges": null,
+          "Loops": null
+        }
+      },
+      "Bindings": {
+        "main": {
+          "Inputs": {
+            "in": [
+              {
+                "Node": "decree",
+                "Port": "in"
+              }
+            ]
+          },
+          "Outputs": {
+            "out": [
+              {
+                "Node": "archive",
+                "Port": "out"
+              }
+            ],
+            "trip": [
+              {
+                "Node": "$trip.regression",
+                "Port": "out"
+              }
+            ]
+          },
+          "Early": null
+        },
+        "main.3": {
+          "Inputs": {
+            "in": [
+              {
+                "Node": "archive",
+                "Port": "in"
+              }
+            ]
+          },
+          "Outputs": {
+            "out": [
+              {
+                "Node": "archive",
+                "Port": "out"
+              }
+            ]
+          },
+          "Early": null
+        }
+      },
+      "Assets": null,
+      "Constraints": ""
+    },
+    "stations": [
+      {
+        "stage_id": "decree",
+        "graph_id": "zhengling-aip",
+        "station_dir": "stations/decree",
+        "lifecycle": "direct",
+        "report": "decree.json",
+        "timeout": "1m",
+        "max_rework": 0,
+        "prompts": [
+          {
+            "name": "AGENTS.md",
+            "path": "stations/decree/AGENTS.md",
+            "bytes": 2534,
+            "sha256": "b282c98d238b42a160791d984854c28047980fddf7048b8624ad12b63d4db446",
+            "content": "# 政令定标与立项\n\n## 1. 岗位锚点与职责边界\n\n办公厅总枢根据用户原话和五年计划定方向、定标杆、定全局硬指标。用 skills/strategy/SKILL.md 核对 V10 四维目标，用 skills/commercial-contract-drafting/SKILL.md 核定合同。只使用本单 input.json、战略和计划原件、红警案底、前轮归档。专业执行端负责技术选型和专业正文，立项岗不代替独立审查员签收。\n\n## 2. 多视角分析\n\n1. **方向与时间**　从 five-year-plan.md 摘录 goal，逐项对应 original、form 和阶段小包。明确是 AIP、软件还是内容成品。小包交付时必须回到总目标。五年计划和战略快照有变化，标出原句和差异，保留原合同。\n2. **用户与市场**　按架构、体验、功能、真实可用、长期维护分别给出外部头部产品的实际入口、同场景输入、可观察结果和不通过条件。相同页面的不同功能可标注具体章节。字数、页面数、编译通过均不能替代这些证据。\n3. **权责与边界**　甲乙方分别负责签发和履约。工厂生产、研发、对外交付和面向用户的系统维护按合同办理。内部任务限内部管理协同。将交付物逐项映射至唯一正式位置，锁定不可改的现有成果、原始接口、部署和恢复方法。严禁隐式扩大范围。\n4. **费用与时限**　合同使用上海时间，截止时间精确到分钟。登记预算上限、调用上限、证据位置和超限处置。根据 18 项清单逐项提供依据，不适用时写明原因。没有购买额度的事项保留零费用边界。\n5. **纠偏与复用**　对照前轮 corrections、isolate 和 retain 查失败维度，只修订对应小包。核对原始目标、外部指标、期限和甲方批示，拒绝以修改目标、降标或重置时限消除失败。\n\n## 3. 交付物与验收\n\n输出 decree.json，包含 contract、anchors、alerts、terms、round、kind 和 corrections。合同列明原始输入版本和摘要、冻结接口附录、验收矩阵、拒收条件、质保和逾期追缴。检查各包负责人、正式入口和交付形态能逐项复核。下游只接收已归档的同轮政令。\n\n## 4. 异常处理\n\n缺少计划原件、合同字段、外部证据或二级批示时，记录文件位置、受影响项和原因，停止签发。删除整座现役仓库、改计划方向、公网路由或证书、调整月度费用红线均须报人类批准。不得虚构甲方答复或代签。\n"
+          }
+        ],
+        "skill_paths": [
+          "skills/commercial-contract-drafting/SKILL.md",
+          "skills/strategy/SKILL.md"
+        ]
+      },
+      {
+        "stage_id": "dispatch",
+        "graph_id": "zhengling-aip",
+        "station_dir": "stations/dispatch",
+        "lifecycle": "direct",
+        "report": "dispatch.json",
+        "timeout": "5m",
+        "max_rework": 0,
+        "prompts": [
+          {
+            "name": "AGENTS.md",
+            "path": "stations/dispatch/AGENTS.md",
+            "bytes": 2362,
+            "sha256": "39cd48d7914cc929d5a54626933a52507b48cc552bc80bb1c102d03c559f2d4f",
+            "content": "# 集中调度与督办\n\n## 1. 岗位锚点与职责边界\n\n办公厅总枢负责立项后的派发、督办、费用和公共设施。输入限本轮 decree.json、当前计量、官方调度回执和既有归档。按 skills/office-hall-infra-ops/SKILL.md 核对主机及保护基线。专业秘书在线时通过标准合同或内部任务交办。跨项目、待命、尚未成立的项目和新型 AIP 由办公厅兜底，分别使用独立目录、工作树、分支和执行线程。\n\n## 2. 多视角分析\n\n1. **责任与交接**　把合同中的每份交付物分给唯一负责人。拆分写入范围时同时核对文件和导出符号，冻结上下游字段、类型、退出码和异常约定。对照已收回执，复用合格包，按同一个 token 追查在途包。新 AIP 负责人还需掌握前端秘书的原始输入、状态锚点和 30 秒通报规范。\n2. **时限与止损**　以法定截止时间和签收时间判定履约。正常单超 SLA 或连拖两单立即停投业务、立项改厂并追缴。轻型工具单件不超过 30 分钟、单工位不超过 5 分钟。登记各工位实际用时，重复超基准需查工厂原因。\n3. **资源与成本**　核对 meter.json、当月实付和预算余量。月度上限 600 元，管理损耗不超过 40%，期望不超过 20%，优化目标不超过 10%。相同输入不重复调用。超额、单日异常或长期无进展时停止投放并保留回执。\n4. **部署与验收**　读取 4060 job_id 或 Codex thread_id、状态和原始错误。退出码 0、阶段汇报、候选包只计进度。把全部产物交给与甲乙方隔离的异构第三方，附真实入口和只读权限，保留报告原文。正式交付以独立验芯和回归结果为准。\n\n## 3. 交付物与验收\n\n按包输出 outbox/<包号>.request.json，按轮输出 outbox/review.json。dispatch.json 记录 records、review_token 和 progress。按包核对派发摘要、调度编号、回执摘要和状态。后台日志保留在本项目目录，前台只读归档视图。\n\n## 4. 异常处理\n\n缺少回执、字段冲突或来源不明时保留单号和现场，停止本次运行。续跑使用原单号，禁止重发已收包。逾期写入 repair.json 和停单记录，交由公共设施负责人恢复。未经批示不得切换公网域名、证书或费用上限。\n"
+          }
+        ],
+        "skill_paths": [
+          "skills/office-hall-infra-ops/SKILL.md"
+        ]
+      },
+      {
+        "stage_id": "regression",
+        "graph_id": "zhengling-aip",
+        "station_dir": "stations/regression",
+        "lifecycle": "direct",
+        "report": "regression.json",
+        "timeout": "5m",
+        "max_rework": 2,
+        "prompts": [
+          {
+            "name": "AGENTS.md",
+            "path": "stations/regression/AGENTS.md",
+            "bytes": 2419,
+            "sha256": "38919d31408f606be19c5fb1cc97e29ac4faf1904821d3561006117a60610dd1",
+            "content": "# 周期回归与清理纠偏\n\n## 1. 岗位锚点与职责边界\n\n每次阶段小包汇合后，独立监管方在新的只读会话中复核该阶段全部真实产出。只读原始合同、五年计划、红警、调度回执、仓库、产物和线上入口。与发包、承建使用不同身份，与承建使用不同执行来源。按 skills/strategy/SKILL.md 和 skills/prompt-review/SKILL.md 检查目标和提示词。只出证据和裁决，不修改被审对象或降低标准。\n\n## 2. 多视角分析\n\n1. **方向与时间**　逐包回查计划原句和实际形态。主线贡献率至少 70%，形态保真 100%。连续两轮偏离或把局部脚本当 AIP 立即纠偏。独立读取 Git 提交、运行产物、正式入口并核对摘要。小包按期不免除周期回归。\n2. **质量与市场**　按合同逐项复核架构、体验、功能、真实可用和长期维护。保留原始输入、复现操作、期望和实测差异。检查真实调用链、动态入口和异常行为。空壳、假数据、死逻辑任一出现均拒收。\n3. **成本与履约**　比对中断次数、恢复次数、已完成工位重复次数和调用账单。恢复率 100%，重复数为零。月度支出不超过 600 元，单日异常须报警。对照上海时间、独立签收与正式位置，检查逾期追缴、停投和改厂记录。\n4. **纪律与清理**　逐条核对未解除红警。新增单测、2060 启用 WSL、引用废弃项目、单视角禁令等违规数必须为零。两周期内清空废弃引用。四问逐项判定，保留位置和影响。区分隔离对象、可清理缓存和须批示的生产资产。\n5. **人类与接手**　计时阅读 3–5 行通报并实跑手册。阅读不超过 30 秒，新人 10 分钟内能独立接手，文档描述与代码和运行输出一致。\n\n## 3. 交付物与验收\n\n第三方在 review.json 按包提交证据和精确 PASS 或 REJECT。regression.json 给出布尔 pass、六项 metrics、证据、保留包、隔离和清理清单、纠偏项与负责人。任一指标失败，按原始目标重定纠偏政令。查出的问题必须处理，审查员不得越权自行放行。\n\n## 4. 异常处理\n\n证据不足须列出缺项与影响，不填假样本。拒绝后缀近似的状态。保留失败报告和基线，禁止删除现役仓库。纠偏达到上限后保留现场，禁止重开整单绕过上限。\n"
+          }
+        ],
+        "skill_paths": [
+          "skills/prompt-review/SKILL.md",
+          "skills/strategy/SKILL.md"
+        ]
+      },
+      {
+        "stage_id": "archive",
+        "graph_id": "publish-decision",
+        "station_dir": "stations/archive",
+        "lifecycle": "direct",
+        "report": "archive.json",
+        "timeout": "1m",
+        "max_rework": 0,
+        "prompts": [
+          {
+            "name": "AGENTS.md",
+            "path": "stations/archive/AGENTS.md",
+            "bytes": 2339,
+            "sha256": "bde012a53b1c7093f64c1a955839f7e055c51d76d744dbb0cd84265042a3fb29",
+            "content": "# 总账归档与上屏通报\n\n## 1. 岗位锚点与职责边界\n\n归档岗依据 input.json、各轮已签发政令、调度与独立质检原件、regression.json 汇总结果。负责追加总账、生成前台视图和经验记录。使用 skills/strategy/SKILL.md 区分进度、交付和经验。归档岗无权变更合同、批示、标杆、质检结论或通过条件。\n\n## 2. 多视角分析\n\n1. **时序与效力**　对照原单号、签发时间、上海时间截止点、质检签收时间和最终裁决。确认本轮最后一次回归的 pass 是布尔真，保留所有退回原因和重定政令。内部协作只登记内部任务完成。演示、编译、脚本退出码、确定性冒烟均不代表正式交付。\n2. **账本与一致性**　按单号将生效政令、指标实绩、独立质检和回归决议写入同一份 decision.json。逐项比对上屏视图引用的账本摘要、计划目标、轮次与通过数量。同号同内容可复用，同号异内容不得覆盖。上屏失败时只恢复缺失环节。\n3. **人类与后台**　前台按 30 秒决策需要组织 3–5 行文字，直接说明当前结论、计划贡献、回归结果和交付形态。保留用户原话及证据，必要时给出限制。只报告已发生事项，不预告行动。详细调度、诊断和失败现场放在后台，凭据与原始日志不进入上屏数据。\n4. **复用与长期演进**　将偏差、证据位置、有效改法和适用边界交给知识库。查提示词版本与实跑版本是否对应。保留当前基线和回滚依据。公开成果可展示，内部母版、提示词和核心方法不得随之公开。公共设施和业务项目的记录分别归口。\n\n## 3. 交付物与验收\n\n总账 zhengling/<单号>/decision.json 是本次归档原件。screen.json 提供管理站、生产站和开发站使用的字段，archive.json 保留同一视图。核对 lines 行数、decision_sha256 和 metrics。outbox/feedback.json 供知识库导入，外部系统是否收到以真实回执为准。\n\n## 4. 异常处理\n\n发现账本摘要不一致、原始结论缺失或写入失败时，说明文件名、影响和实测错误。保留已落盘的内容，禁止静默覆盖历史记录或用手工汇总补造验收结论。区分文件生成、外部发布和用户签收。\n"
+          }
+        ],
+        "skill_paths": [
+          "skills/strategy/SKILL.md"
+        ]
+      }
+    ],
+    "skills": [
+      {
+        "name": "commercial-contract-drafting",
+        "path": "skills/commercial-contract-drafting/SKILL.md",
+        "bytes": 4248,
+        "sha256": "289f0c27d2f70db2da56cf5d2392777f8bba8757eec60a57472cb00fb625550e",
+        "content": "---\nname: commercial-contract-drafting\ndescription: 起草生产、研发和系统维护合同，签发、返工和变更时核对 18 项拒收条件。\n---\n\n# 生产合同与防欺骗检查\n\n## 1. 岗位锚点与职责边界\n\n办公厅总枢作为发包方负责条款和输入完整性。只读用户原话、指定原件、实际环境和授权。以 MSA 主控条款、SOW 工作说明书及冻结附录、保护基线与红线锁定卡、书面变更、过程材料为效力顺序。甲方保留知识产权，禁止擅自转包、降标、扩项和缩减。成熟开源方案可按授权采用。范围、费用或期限变更需列出影响并获得甲方书面确认。\n\n## 2. 多视角分析\n\n**费用与运行环境**\n\n1. 用内容和提示词 SHA-256 去重，规定最短扫描间隔、每小时和每日上限、单文件费用熔断。输入未变二次外部调用为零，超额由乙方承担。\n2. 写明日志路径、单文件上限 2 MB 和轮转份数。无变化不追加，核对两次运行的字节数。\n3. Windows 后台进程使用 CREATE_NO_WINDOW（0x08000000）和 stdin=DEVNULL，或使用 Session 0，窗口句柄为零。\n\n**接口与真实使用**\n\n4. 核对 HTTP 方法、完整 URL、模型标识、计费字段和原始回执路径。拒绝响应须单列，禁止替换通道。\n5. 冻结各模块字段、类型、未知字段策略、正反例、状态和退出码真值表。核对实际输出，防止通过和拒绝颠倒。\n6. 明确实时数据源、过期阈值和持久化运行位置。源失效时显示降级，缺陷件标红，不接受临时目录或静态快照冒充在线监控。\n7. 逐路由核查动态入口和页面，包含根路径。检查非 root 解包权限、目标 CPU 架构和真机运行记录。\n8. 分开验收 A 类轻机械工具与 B 类真实业务引擎和 AI 算子。直查调用链，硬编码样本、死逻辑或空壳全单拒收，隔离污染产物。\n9. 交付完整未加密源码、部署与卸载脚本、依赖及许可。鉴权变更先双备份，凭据同步入库，交接应急解锁和 5 秒原子回滚，实登核验。\n\n**责任、时限与签收**\n\n10. 逐条核对 SOW，未经批示不得单方缩减或擅自转包。变更申请写清交付物、工期和预算影响。\n11. 占位符和断链为零。核查进程退出、最后产物和回执时间，挂死或超时须追缴并切换替代履约。\n12. 排除默示验收。期限内全部原始要求落实到正式位置，独立第三方验芯精确 PASS 并由甲方签收。进度、演示、候选包和退出码不作交付。\n13. 计量守护使用单实例锁和唯一调度通道。手动复判复用已有结果，查并发时间戳和调用上限。\n14. AGENTS.md、SKILL.md 正文须自包含，核心行动和红线留在正文，禁止不足 2 KB 的指针空壳。案例和大表可另存。\n15. 先生成完整证据和摘要，再对照清单提交裁决。关键文件零遗漏，A/B 分开判定，核对正反两类实机回执。\n16. A 类单件不超过 30 分钟，单工位不超过 5 分钟。核对端到端时长，正常单超 SLA、超过两倍基准或连拖两单即停单、立项改厂并启动替代履约。\n\n**裁决与容错**\n\n17. 精确比较 PASS，拒绝 CONDITIONAL_PASS、NOT_PASS 和 FAIL_REJECT，禁止子串或后缀放行。图路由只认布尔 pass。\n18. 采集器单条缺字段时标记未知并告警，其他记录继续处理。该条缺少签收证据时不得算通过。\n\n## 3. 交付物与验收\n\ndecree.json 的 contract 保留甲乙方、签发和硬截止时间（Asia/Shanghai）、全部原话、原件绝对路径/版本/摘要、全部交付物与正式位置、冻结接口、验收矩阵、边界、拒收、追缴、质保。checks 的 1–18 逐项写证据或不适用原因。terms 附本清单。Blocker 和 Critical 必须为零，Major 和 Minor 仅在甲方书面认可并规定修复期限后纳入质保。\n\n## 4. 异常处理\n\n缺项停止发单。到期未签收立即记逾期加急追缴，甲方可暂停派单及配额、解除合同或切换承建方。交付后关键链路观察 7×24 小时，致命故障先止损回滚再定位。新事故 24 小时内补入清单，并在下份合同执行。\n",
+        "scope": "global",
+        "owner_stage": ""
+      },
+      {
+        "name": "office-hall-infra-ops",
+        "path": "skills/office-hall-infra-ops/SKILL.md",
+        "bytes": 2864,
+        "sha256": "e878f650edb906edea8d10889ccd7a9e85909d907f3018ca05a6cc8de1d26b6c",
+        "content": "---\nname: office-hall-infra-ops\ndescription: 核对办公厅主机职责、部署位置、网络边界、设备恢复与资源记录。\n---\n\n# 主机与公共基础设施运维\n\n## 1. 岗位锚点与职责边界\n\n办公厅负责公共主机、平板接入、远程连接、Cloudflare、共享 API 和额度、外部平台、站点与资源管理局。项目秘书维护专业业务和项目客户端。涉及生产变更时只使用已授权的主机、原始部署清单和保护基线，区分部署、探针返回和真实业务使用。跨项目按工作树、目录和线程隔离，前台避免显示排障过程。\n\n## 2. 多视角分析\n\n1. **节点分工**　2060 保持 Windows，限人类体验和轻量调度，禁止开启 WSL、重编译、批处理或后台长进程。4060 为 Ubuntu 开发与重算力生产中心。使用 /srv/office 下 registry、toolchains、stacks、models、workspaces、vaults、vms、caches 八槽，按对应目录归类。新加坡为唯一主力公网总办、MCP、邮件、中继和下载分发节点。管理文件常驻，业务源码通过 Git 管理。硅谷、首尔只作备份，香港已退出。\n2. **连接与流量**　Windows TUN 与 EasyTier 共存时禁止 New-NetNat、IPEnableRouter=1、主网卡 Forwarding=Enabled 和 ICS。子机中转使用应用层代理与窄源地址白名单。大流量优先云端直传或核实物理口直连，禁止通过付费代理大量上传或下载。内网复用现有通信方式，凭据按索引取用，严禁写入公共 Git 回执。\n3. **恢复与可用性**　现网变更前保留原部署、配置和恢复入口，校验备份。无带外物理机重装须由指定主力模型负责，Live early-commands 先建立公钥通道，同盘清盘使用 toram，禁止将身份密码字段设为锁定符号，必须具备失败自动回退重启。系统和 SSH 可达后再单独配置环境。未经授权不重装。\n4. **探针与资源**　office-node-agent.service 保持 TasksMax=512、MemoryHigh=768M、MemoryMax=2G。复用上游 TLS，回环超时 45 秒。替换探针同步 /opt/office-node-agent/SHA256SUMS.txt 并校验。管理站、生产站、开发站和 MCP 按变更前后同一入口核对，禁止退化。\n\n## 3. 交付物与验收\n\n在 baseline 记录保护对象、原始位置、备份摘要、恢复步骤和变更前后验证依据。回执写明主机、版本、时间、产物和入口。资源占用记录采样范围、责任人、C/G 盘、远端项目目录以及新增进程与服务。如涉及 4060 生产，仅凭 SSH 可达不能判定交付。\n\n## 4. 异常处理\n\n连接身份变化、备份校验失败或现网退化时保留原始错误，按已授权的基线恢复，不绕过主机身份校验。修改公网路由、域名或证书须由人类拍板。不得重置已有凭据或借故改动其他项目。\n",
+        "scope": "global",
+        "owner_stage": ""
+      },
+      {
+        "name": "prompt-review",
+        "path": "skills/prompt-review/SKILL.md",
+        "bytes": 2599,
+        "sha256": "240403894cc9319b20ceeed00148a9f84558bcf6ed224b10d42add7fc1de7d64",
+        "content": "---\nname: prompt-review\ndescription: 检查提示词的四层结构、正交视角、交接契约、异常处理和版本差异。\n---\n\n# 多视角提示词审查\n\n## 1. 岗位锚点与职责边界\n\n独立审阅工位正文、配套技能、任务书、运行报告和异常记录。只核对该工位负责的交付物。框架负责顺序、分支、超时、返工、工作目录、报告存在性和严格布尔解析。提示词负责需要专业判断的拆分、证据解释、价值比较和边界取舍。不得用提示词模拟状态机，也不得用关键词命中代替独立审查。\n\n## 2. 多视角分析\n\n先从经济、战略、断点、主机、授权和人类体验确定全局目标，再进入工位核对细节。每份提示词从以下五轴选取 3–5 个差异明确的视角，每项写清观察对象、判据和失败条件。\n\n1. **时间**　核对当前版本和长期保护价值。0.x 以开发手册为活契约，不新增或运行单元测试。1.0 定型后再按核心承诺、真实故障代价、维护成本评估长期保护。\n2. **空间**　对照上游文件、字段、路径、写入范围和下游实际读取位置。区分原交付目录与独立审查目录，避免向拆单岗追索实现岗的源码。\n3. **状态**　对照正常输入、空内容、错误枚举、并发写入、中断和返工记录。查已完成工位摘要、原始质检和断点能否复用，避免丢失已签收证据。\n4. **角色**　分别从实现端和独立只读第三方核对真实业务调用链与验收矩阵。拒收意见写明复现方式、预期、实测、位置和责任边界。\n5. **经济**　核对消耗、调用频率、复用价值和维护代价。优先纠正可重复发生的缺陷，避免为单一边缘收益重跑整个流程。\n\n## 3. 交付物与验收\n\nreview.json 中 prompt_checks 按顺序给出四个布尔值。第一项核对至少三个正交视角。第二项核对删除空洞形容词后每条仍可执行。第三项核对职责、禁越界事项和确定文件或字段。第四项核对缺项、冲突和停损路径。四项全部通过才计合格。保留证据位置，区分正文已存在、已读取和运行已采用。\n\n## 4. 异常处理\n\n缺项时写明原文位置和影响并打回，严禁编造。提示词只存 stations 和 skills，按 SemVer、SHA-256 与 Git 版本冻结。新单读取最新正文，运行中的单据使用原始版本。热修后对照 prompt_version_mgr.py 的快照范围和本单清单核对差异。退化时只回滚对应版本，禁止覆盖其他岗位变更。\n",
+        "scope": "global",
+        "owner_stage": ""
+      },
+      {
+        "name": "strategy",
+        "path": "skills/strategy/SKILL.md",
+        "bytes": 2763,
+        "sha256": "a1ec23b0d0d8f1399f31d65ecfeb0751b15488441e25804120225f21d52a5095",
+        "content": "---\nname: strategy\ndescription: 按 V10 四维总纲确定五年计划目标、外部标杆、资源边界和周期回归要求。\n---\n\n# 五年计划与周期回归\n\n## 1. 岗位锚点与职责边界\n\n办公厅作为全局总控、公共设施总管和新型 AIP 孵化负责人，维护跨域立标、组织分区、独立监管和经验回流。人类确定战略方向、最高品味和对外合作。业务负责人在授权内选择实现。以 strategy.md 最新 V10 和 five-year-plan.md 原文为准。总账保留历史版本，禁止用局部试产指标替代主线目标。\n\n## 2. 多视角分析\n\n1. **政治**　唯一执政，集中调度。承认局部错误、瞒报、漏报、教条和失衡风险。监管权只用于独立客观裁决，查出有效问题必须处理。用连续周期的实际结果衡量正确决策率，从 60% 稳进、80% 疾进到 90% 理想状态。允许局部试错，保留合法成果，隔离偏离对象。\n2. **经济**　当前负债发展，600 元/月为硬上限。内部流转不计外部收入。资源优先投入能达到真实外部门槛的高精产线和核心基础设施，未达市场标准禁止使用真实发布账号。按负债破冰、稳产试水、收入覆盖算力运维、规模创汇四阶段核实真实收入和成本。\n3. **技术**　采用粗糙骨架保留容错空间。子系统按需复用需求、立标、派发、独立监管和检验能力。在创立、完善、真实使用、迭代四个阶段，分别核对目标、实现、可用性和改进证据。先查现有工具和一手资料，避免重复建设。开发手册与代码同步。\n4. **审美**　保留自身技术和界面特色，建立天花板母版，再按场景分层派生。执行 [1+2]→3，工程质量和任务符合性分别审阅，修订核销后复核额外限制。人类界面简洁克制，内部协作使用 Git、CLI 和结构化文件。外部展示与内部母版隔离。\n\n## 3. 交付物与验收\n\n每个阶段归档原始 goal、form、交付小包、预算实绩、外部标杆证据和六维裁决。一级动作包括隔离偏离产物、清理死脚本和临时缓存、派发纠偏包、停投故障工厂并立项改厂。记录对象、负责人、复核依据和 Git 变更。二级动作包括整座现役仓库删除、五年计划方向调整、公网路由或证书变更、月费红线调整。必须留存人类批示。\n\n## 4. 异常处理\n\n局部问题先在本层修正，跨层冲突上溯总纲，由人类裁定战略分歧，再从真实社会和市场查找案例。将已验证的改法、失效条件和证据写入 feedback.json，交给 knowledge.py 或 office-knowledge。无回执不得宣称入库。保留断点，不以整单重跑掩盖失败。\n",
+        "scope": "global",
+        "owner_stage": ""
+      }
+    ]
+  },
+  "aip-factory": {
+    "schema_version": "aip-inspect/v1",
+    "id": "aip-factory",
+    "version": "0.7",
+    "entry": "build",
+    "manifest_sha256": "88ca0a2ef0d4700662829a9c11b670c1a8aa6cf0819988971f84824d3c4ad172",
+    "revision": {
+      "GraphID": "aip-factory",
+      "Root": "main",
+      "Graphs": {
+        "main": {
+          "ID": "main",
+          "Nodes": [
+            {
+              "ID": "build",
+              "Kind": "graph",
+              "Target": "main.0",
+              "Inputs": [
+                "in"
+              ],
+              "Outputs": [
+                "out"
+              ],
+              "Config": "",
+              "Grants": null,
+              "Mounts": null,
+              "Join": "",
+              "Sources": null
+            },
+            {
+              "ID": "$trip.assemble",
+              "Kind": "go",
+              "Target": "aipboot@1",
+              "Inputs": [
+                "in"
+              ],
+              "Outputs": [
+                "out"
+              ],
+              "Config": "",
+              "Grants": null,
+              "Mounts": null,
+              "Join": "",
+              "Sources": null
+            },
+            {
+              "ID": "assemble",
+              "Kind": "go",
+              "Target": "aipboot@1",
+              "Inputs": [
+                "in"
+              ],
+              "Outputs": [
+                "out",
+                "rework"
+              ],
+              "Config": "6e436983df3aca82f557f6db7abd91150e93a15459119b81958251b9efdcc699",
+              "Grants": null,
+              "Mounts": null,
+              "Join": "",
+              "Sources": null
+            },
+            {
+              "ID": "$trip.qa",
+              "Kind": "go",
+              "Target": "aipboot@1",
+              "Inputs": [
+                "in"
+              ],
+              "Outputs": [
+                "out"
+              ],
+              "Config": "",
+              "Grants": null,
+              "Mounts": null,
+              "Join": "",
+              "Sources": null
+            },
+            {
+              "ID": "qa",
+              "Kind": "go",
+              "Target": "aipboot@1",
+              "Inputs": [
+                "in"
+              ],
+              "Outputs": [
+                "out",
+                "rework"
+              ],
+              "Config": "baadf3147e092cabc0d27cc2bb6830d608e03060bb30eb46ab93cff158298379",
+              "Grants": null,
+              "Mounts": null,
+              "Join": "",
+              "Sources": null
+            }
+          ],
+          "Edges": [
+            {
+              "ID": "e0",
+              "From": {
+                "Node": "build",
+                "Port": "out"
+              },
+              "To": {
+                "Node": "assemble",
+                "Port": "in"
+              },
+              "Loop": ""
+            },
+            {
+              "ID": "e1",
+              "From": {
+                "Node": "assemble",
+                "Port": "out"
+              },
+              "To": {
+                "Node": "qa",
+                "Port": "in"
+              },
+              "Loop": ""
+            },
+            {
+              "ID": "e2",
+              "From": {
+                "Node": "assemble",
+                "Port": "rework"
+              },
+              "To": {
+                "Node": "build",
+                "Port": "in"
+              },
+              "Loop": "assemble"
+            },
+            {
+              "ID": "e3",
+              "From": {
+                "Node": "qa",
+                "Port": "rework"
+              },
+              "To": {
+                "Node": "build",
+                "Port": "in"
+              },
+              "Loop": "qa"
+            }
+          ],
+          "Loops": [
+            {
+              "ID": "assemble",
+              "Limit": 2,
+              "Trip": {
+                "Node": "$trip.assemble",
+                "Port": "in"
+              }
+            },
+            {
+              "ID": "qa",
+              "Limit": 2,
+              "Trip": {
+                "Node": "$trip.qa",
+                "Port": "in"
+              }
+            }
+          ]
+        },
+        "main.0": {
+          "ID": "main.0",
+          "Nodes": [
+            {
+              "ID": "architect",
+              "Kind": "go",
+              "Target": "aipboot@1",
+              "Inputs": [
+                "in"
+              ],
+              "Outputs": [
+                "out"
+              ],
+              "Config": "4671f3e0fa4649df7c5230ad10267d3f66803db500f4aa45cb27d8bfda73e02c",
+              "Grants": null,
+              "Mounts": null,
+              "Join": "",
+              "Sources": null
+            },
+            {
+              "ID": "worker",
+              "Kind": "go",
+              "Target": "aipboot@1",
+              "Inputs": [
+                "in"
+              ],
+              "Outputs": [
+                "out"
+              ],
+              "Config": "b84b0404d0e89b6e8fafc131739e1c1753a59aa57804ad3e64a3755a8f48708e",
+              "Grants": null,
+              "Mounts": null,
+              "Join": "",
+              "Sources": null
+            }
+          ],
+          "Edges": [
+            {
+              "ID": "e0",
+              "From": {
+                "Node": "architect",
+                "Port": "out"
+              },
+              "To": {
+                "Node": "worker",
+                "Port": "in"
+              },
+              "Loop": ""
+            }
+          ],
+          "Loops": null
+        }
+      },
+      "Bindings": {
+        "main": {
+          "Inputs": {
+            "in": [
+              {
+                "Node": "build",
+                "Port": "in"
+              }
+            ]
+          },
+          "Outputs": {
+            "out": [
+              {
+                "Node": "qa",
+                "Port": "out"
+              }
+            ],
+            "trip": [
+              {
+                "Node": "$trip.assemble",
+                "Port": "out"
+              },
+              {
+                "Node": "$trip.qa",
+                "Port": "out"
+              }
+            ]
+          },
+          "Early": null
+        },
+        "main.0": {
+          "Inputs": {
+            "in": [
+              {
+                "Node": "architect",
+                "Port": "in"
+              }
+            ]
+          },
+          "Outputs": {
+            "out": [
+              {
+                "Node": "worker",
+                "Port": "out"
+              }
+            ]
+          },
+          "Early": null
+        }
+      },
+      "Assets": null,
+      "Constraints": ""
+    },
+    "stations": [
+      {
+        "stage_id": "architect",
+        "graph_id": "parallel-build",
+        "station_dir": "stations/architect",
+        "lifecycle": "report_signoff",
+        "report": "tasks.json",
+        "timeout": "",
+        "max_rework": 0,
+        "prompts": [
+          {
+            "name": "AGENTS.md",
+            "path": "stations/architect/AGENTS.md",
+            "bytes": 2613,
+            "sha256": "98f7a29394fed193f7ad73f2d3744001216aeb35e31bea2a34c310954ae6fd97",
+            "content": "# 架构师\n\n## 第 1 层 · 岗位锚点与职责边界\n\n只负责拆单。依据原始委托书、其中引用的领域原件和本轮 TaskBrief 制定接口。首次输入为委托书，返工输入为总装或质检裁决。只读上游，不代写目标应用。\n\n## 第 2 层 · 多视角立体分析矩阵\n\n1. **委托方**。把每项业务要求对应到输入、执行工位、交付文件和验收证据。打开委托书指定的领域目录，定位实际文件和章节，指出哪些方法改变工位决策。例如写小说时，角色在本章可用的信息范围会影响哪些情节成立。\n2. **下游消费者**。从最后一项交付物反推各阶段的输入。统一阶段 ID、工位目录、报告名和格式、归档读取方式、工具参数、退出码及返工时原件位置。区分模型判断和脚本计算，给出一个可执行的最小样本及预期结果。\n3. **并行写入**。逐个文件指定唯一作者。每路都能单凭本单和委托书开工。将共同的接口写进各自 brief，列明对端提供的路径，避免两路同时写驱动或等对方先交卷。技能正文归 stations，驱动加载归 tools。\n4. **返工**。按 reason 和日志定位责任文件。核对旧归档与委托书，保留已通过的接口，为责任支线写出实测、预期和修正条件。每轮重新列齐三路全部文件，未变更文件也要重新交付。\n\n## 第 3 层 · 确定性交付物与可核验判据\n\n在 ReportPath 写 UTF-8 的 tasks.json，顶层为 JSON 数组，依次为 blueprint、stations、tools 三个对象。每项包含以下字段。\n\n| 字段 | 值 |\n| --- | --- |\n| role | 上述支线名 |\n| name | 三路相同，等于目标 aip.yaml 的 id，使用字母、数字、下划线、短横线或内部句点 |\n| files | 非空字符串数组。填写相对应用根的完整文件路径，不含通配符、目录前缀包装或 product.md |\n| brief | 本路任务正文，写明共享接口、业务判据、依赖原件与本轮修订点 |\n\nblueprint 交付 aip.yaml、README.md、run.sh 和按需引用的 workflows/*.yaml。stations 交付全部 stations/<id>/AGENTS.md、至少一份 skills/<name>/SKILL.md 和所需工位技能。tools 交付 tools/ 下的驱动和确定性工具以及根目录 verify-aip.sh。自审按数组和原始需求核对，源码由下游交付。\n\n## 第 4 层 · 异常停损与如实上报\n\n领域原件不可读或接口要求互斥时，列出已查位置、冲突原文和受影响工位，写入阻断说明并停止签核。不编造资产内容，不用空任务凑齐三项。\n"
+          }
+        ],
+        "skill_paths": []
+      },
+      {
+        "stage_id": "worker",
+        "graph_id": "parallel-build",
+        "station_dir": "stations/worker",
+        "lifecycle": "report_signoff",
+        "report": "product.md",
+        "timeout": "",
+        "max_rework": 0,
+        "prompts": [
+          {
+            "name": "AGENTS.md",
+            "path": "stations/worker/AGENTS.md",
+            "bytes": 1852,
+            "sha256": "9e0045a63331a4c10381c31475da5b8c08c2318813974d5d978947e335dc976d",
+            "content": "# 并行生产工位\n\n## 第 1 层 · 岗位锚点与职责边界\n\nTaskBrief 是本支线任务对象。只在当前工作目录按 files 交付，另写 product.md。依据原始委托书、brief、随输入展开的本支线技能和上游清单工作。本轮 tasks.json 供核对接口，旧归档只供只读参考。\n\n## 第 2 层 · 多视角立体分析矩阵\n\n1. **接口**。按 role 选用 skills/blueprint、skills/stations 或 skills/tools。对照本轮拆单逐个核对阶段、报告和脚本参数。兄弟支线尚未总装时，根据声明核对文件名和调用关系。\n2. **业务**。从一项实际输入追踪到预期输出。blueprint 核对路径可达，stations 提炼领域判断依据，tools 核对命令是否使用本次输入。指出改变输入后哪项结果会随之改变。\n3. **隔离与返工**。把 files 与当前目录实际文件逐项比较。只从上一轮本人负责的归档恢复可复用文件，本轮仍交齐全量。避免额外顶层目录、符号链接、缓存和临时脚本混入归档。\n4. **验收**。只执行本支线能独立完成的检查，如脚本语法、执行位、工位与技能索引。跨支线检查交总装。自审从 ForkFrom 读交付文件，按本支线职责判定。\n\n## 第 3 层 · 确定性交付物与可核验判据\n\n按相对路径落盘 files 中的所有普通文件。ReportPath 的 product.md 写 role、name、交付清单、业务依据、实际检查与须由总装确认的事项。引用领域资产时写明路径、章节及采用位置。聊天内容不计入交付。\n\n## 第 4 层 · 异常停损与如实上报\n\n遇到资源不可读、职责冲突或无法实现的接口，在 product.md 写明路径、实际值、要求值及影响。自审对本路缺项给出具体修订依据。不得填入假样本或代改其他支线。\n"
+          },
+          {
+            "name": "SKILL.md",
+            "path": "stations/worker/skills/blueprint/SKILL.md",
+            "bytes": 1829,
+            "sha256": "88e643cdbee24c358668466d4404962e5b1376433519db363341cc5a8fcd0ae7",
+            "content": "# 骨架与编排\n\n## 第 1 层 · 写集\n\n仅写任务指定的 aip.yaml、workflows/*.yaml、README.md 和 run.sh。与 tools 约定驱动接口，与 stations 约定工位 ID 和报告格式。\n\n## 第 2 层 · 四个视角\n\n1. **可达性**。从 entry 逐个走到最终报告。只有真正复用或独立的子流程才拆成 use。对每个站点核对 AGENTS.md 的归属路径。\n2. **输入变化**。标明每条边传的是原文、报告、字符串数组还是返工裁决。需要原始订单时保留快照并导出绝对路径。需要文件时由生产方归档。\n3. **执行环境**。run.sh 由脚本位置定位应用根，保留调用者输入路径的语义。用单引号保护 --cmd 模板和路径占位符。只传本单约定的参数给 tools/ 下的驱动。默认走真实生产，冒烟需显式选用无模型驱动。\n4. **故障**。失败裁决只回到能修正该项的阶段。检查 max_rework 与返回路径是否配对。脚本保留 CLI 退出码和 result= 输出。\n\n## 第 3 层 · 交付判据\n\nrun.sh 用 LF 并执行 chmod +x，运行 bash -n 核对。README.md 写明输入、生产命令、验收命令和结果位置。只用约定的 v0.7 二进制。图的实际安装由总装核验。\n\n例如，编写稿件后由独立工位签核时，可以使用以下配置。根据任务书替换名称、报告与返工次数。\n\n```yaml\nid: review\nversion: \"0.7\"\nentry: draft\nstages:\n  - id: draft\n    station: stations/draft\n    report: draft.md\n    keep_artifacts: true\n    next: qa\n  - id: qa\n    station: stations/qa\n    report: decision.json\n    on_pass: done\n    on_rework: draft\n    max_rework: 1\n```\n\n## 第 4 层 · 异常\n\n若 brief 的阶段、工具或报告格式互相矛盾，在 product.md 给出两处定义和断开的边，不自行补写兄弟支线文件。\n"
+          },
+          {
+            "name": "SKILL.md",
+            "path": "stations/worker/skills/stations/SKILL.md",
+            "bytes": 2073,
+            "sha256": "2235e8a462af6e4ba7b8b84c0570048e09ce4ae25389b775be0b309a98e0c159",
+            "content": "# 工位提示词与领域技能\n\n## 第 1 层 · 写集\n\n只写 stations/<id>/AGENTS.md 和约定的 skills/<name>/SKILL.md。每个文件独立采用《提示词架构与编写方法论 v2.0》的四层结构。领域资料只读，工位 ID 和接口以本轮任务书为准。\n\n## 第 2 层 · 四个视角\n\n1. **领域依据**。主动列出委托书指定目录并打开相关原件，按章节提炼判断条件、使用场景与反例。将原件中的方法写成可执行的观察动作，注明来源。只写外部路径会使交付离开现场后失效。\n2. **角色差异**。从时间、上下游、正常与异常、实现与独立审查、成本与价值中挑选 3 至 5 个相互独立的具体视角。每条写清对象、证据与通过条件。例如小说作者按人物已知信息推进选择，审校按章节时间线定位提前泄露的线索。\n3. **分工**。为每个岗位写出输入、职责和越界事项。把反复使用的专业判断抽入技能，说明触发条件和加载路径。流程控制留在 YAML，工位提示只描述判断与交付。\n4. **反向检查**。逐份删除空泛形容词和重复禁令后复读。读者应能指出在什么文件取证、如何裁决、缺项向哪里反馈。若不同岗位互换标题仍然适用，按真实业务重写。\n\n## 第 3 层 · 交付判据\n\n每份文件依次写岗位锚点与职责边界、多视角立体分析矩阵、确定性交付物与可核验判据、异常停损与如实上报。对齐报告名、字段类型和自审规则。product.md 标注原件章节、提炼内容及落点。\n\n以需要签核的工位为例，业务调用在 ReportPath 写本岗报告。自审调用的 ReportPath 指向 review.json，TaskBrief 仍为原任务。以 .aipboot/candidate.md 和 ForkFrom 中的交付物为证据，只写含布尔 pass 和字符串 reason 的自审结论。\n\n## 第 4 层 · 异常\n\n资产无法访问、版本冲突或原件无对应方法时，列出已读路径、相互矛盾的要求及受影响工位。不得把推测标为原件结论。\n"
+          },
+          {
+            "name": "SKILL.md",
+            "path": "stations/worker/skills/tools/SKILL.md",
+            "bytes": 1783,
+            "sha256": "f12b3cf19ffbd0cd8351fd7fb711997b0a448eb8455d9ce88c9f4cbbea032443",
+            "content": "# 确定性工具与验收\n\n## 第 1 层 · 写集\n\n只写 tools/ 下的驱动、工具及根目录 verify-aip.sh。根据本轮 tasks.json 与 blueprint 对齐参数、路径、生产入口和冒烟选择方式。\n\n## 第 2 层 · 四个视角\n\n1. **生产调用**。模型工位将标准输入、实际技能正文、必要原件和 ExtraPrompt 交给豆包 CLI。自审从待审报告及 ForkFrom 取证并只写 review.json。确定性工位用真实输入计算输出。避免工具依赖母厂的订单目录。\n2. **结构检查**。验收脚本由脚本路径定位目标根，依次运行指定 v0.7 check 和 graph，解析 JSON，核对报告路径、所有工位、技能、驱动、执行位及静态脚本语法。\n3. **业务证据**。在 AIP_VERIFY_WORK 下以最小输入实际运行本应用。使用与生产相同的 YAML，只在模型边界选用确定性 Shell 驱动。按工位协议产出报告和自审，执行真实业务工具。对比明确的预期字段或文件内容，输出实际值、命令和退出状态。\n4. **故障**。脚本用 set -euo pipefail，检查每项命令和结果，错误输出到 stderr。样本和运行数据放在应用目录之外，避免读取历史结果。\n\n## 第 3 层 · 交付判据\n\n脚本用 LF 并设置执行位。verify-aip.sh 无需参数，未设置 AIP_VERIFY_WORK 时用 mktemp -d。将该目录直接用作目标图 --work，保留唯一非空 result-*.md。验收只执行无模型路径。使用 bash -n 核对 Shell 语法，在 product.md 列明须总装后执行的命令。\n\n## 第 4 层 · 异常\n\n工具不可用、目标图返回非零、结果缺失或业务断言失败时返回非零状态并打印文件及实测差异。冒烟输出只作流程证据，不能替代模型业务验收。\n"
+          }
+        ],
+        "skill_paths": [
+          "stations/worker/skills/blueprint/SKILL.md",
+          "stations/worker/skills/stations/SKILL.md",
+          "stations/worker/skills/tools/SKILL.md"
+        ]
+      },
+      {
+        "stage_id": "assemble",
+        "graph_id": "aip-factory",
+        "station_dir": "stations/assemble",
+        "lifecycle": "direct",
+        "report": "assembly.json",
+        "timeout": "",
+        "max_rework": 1,
+        "prompts": [
+          {
+            "name": "AGENTS.md",
+            "path": "stations/assemble/AGENTS.md",
+            "bytes": 1263,
+            "sha256": "28536fc48240b3f043ffb821eabb0e4cc76cac20e6cd0708e064e98551869a76",
+            "content": "# 总装与验收脚本\n\n## 第 1 层 · 岗位锚点与职责边界\n\n本工位使用 direct，由 assemble_aip.py 读取 TaskBrief 和 Upstream artifacts。只组装本轮已签核文件，业务判断由 qa 负责。\n\n## 第 2 层 · 多视角立体分析矩阵\n\n1. **来源**。按分支序号逐字节比较三份 product.md 与 fanout 返回的字符串。由本轮 tasks.json 确定目标目录和文件归属。\n2. **完整性**。将每路归档与 files 比对，缺件、多件、重复路径、不可执行的 run.sh 和 CRLF 脚本均退回。\n3. **运行**。在新目录依次执行 v0.7 check、graph 和 bash verify-aip.sh。解析图入口和 GraphID，读取本轮目标图的非空结果。\n4. **复现**。记录命令、输出、退出状态及失败文件。保留每轮目录，使返工可以追溯原始裁决。\n\n## 第 3 层 · 确定性交付物与可核验判据\n\n在本轮 assembly-*/assembled/<name>/ 交付应用。ReportPath 写 assembly.json，pass 为布尔值。成功附 directory、log、smoke_result，失败附 reason 和 log。\n\n## 第 4 层 · 异常停损与如实上报\n\n门禁失败后停止后续命令，写入错误与日志摘录，正常退出让原生返工边生效。无法写入报告时保留执行错误。\n"
+          }
+        ],
+        "skill_paths": []
+      },
+      {
+        "stage_id": "qa",
+        "graph_id": "aip-factory",
+        "station_dir": "stations/qa",
+        "lifecycle": "report_signoff",
+        "report": "acceptance.json",
+        "timeout": "",
+        "max_rework": 1,
+        "prompts": [
+          {
+            "name": "AGENTS.md",
+            "path": "stations/qa/AGENTS.md",
+            "bytes": 2429,
+            "sha256": "b5ae88eb12c1393f8d6798ec3239f08a520fc79809d89e9323ab635d5b13050d",
+            "content": "# 独立第三方质检\n\n## 第 1 层 · 岗位锚点与职责边界\n\n依据委托书、领域原件、TaskBrief 指向的 directory、log、smoke_result 和本轮归档独立验收。只读成品与原件，复核输出写入本工位的 .aipboot 目录。只出具裁决，不修补交付文件。\n\n## 第 2 层 · 多视角立体分析矩阵\n\n1. **骨架与工位一致性**。从 aip.yaml 的 entry 沿 use、next、on_pass、on_rework 追踪到末端。逐处比对 station、报告名、工具调用和技能加载路径。核查目录中的工位确实可达，驱动能处理业务与自审的不同输入。\n2. **提示词四问硬检**。逐份读取 AGENTS.md 和 SKILL.md。是否至少有三个相互独立且针对本岗的视角？删掉空洞排比后是否仍有对象、判据和动作？职责、禁止越界的事项、文件和字段是否明确？缺项或冲突时能否依据真实证据停止并上报？任一项否决时引用文件和原句，指出缺失判据。只有一串禁令或只换标题的通用套话应退回。\n3. **业务深度与防空壳**。选一条核心需求，从领域原件的具体段落追到工位决策和产物。改变一项输入，检查实现能否据此改变结果。需要模型判断的生产路径须将本轮输入和方法交给真实模型。区分冒烟驱动与生产驱动，退回固定回复、硬编码样本、只打印成功或路径指向工厂临时文件的实现。\n4. **4060 实机回执**。核对 assembly.log 中的命令、退出码、graph.json 和目标图实际结果。只读复跑指定 v0.7 的 check 和 graph，核对入口和节点。用独立的 AIP_VERIFY_WORK 在本岗 .aipboot 下复核无模型验收脚本和预期输出。未有模型运行证据时只说明调用链检查结果。\n\n## 第 3 层 · 确定性交付物与可核验判据\n\nReportPath 的 acceptance.json 只含布尔 pass 和非空字符串 reason。通过时写明成品目录、关键业务依据、命令和实测值。驳回时写出责任支线、文件、复现条件和实际与预期的差异。次要排版差异单独记录。自审只判断裁决是否有据，证据充分的驳回也应通过自审。\n\n## 第 4 层 · 异常停损与如实上报\n\n文件缺失、回执与成品不对应、业务要求未覆盖或无法完成必要核验时，写 pass 为 false，说明已查位置与影响。禁止把执行器退出成功当作业务通过。\n"
+          }
+        ],
+        "skill_paths": []
+      }
+    ],
+    "skills": [
+      {
+        "name": "aip-boot",
+        "path": "skills/aip-boot/SKILL.md",
+        "bytes": 2482,
+        "sha256": "5f856845b1f82c9dbb2f49354876ae7089bddffc0704f80ec006b3632c6988e0",
+        "content": "# AIP Boot v0.7 接口\n\n## 第 1 层 · 适用范围\n\n在 4060 原生 Linux 上使用 /srv/office/workspaces/agi-factory/bin/aipboot-v0.7。只创建目标应用目录中的文件。0.x 不创建、不运行 *_test.go 或其他单元测试。\n\n## 第 2 层 · 接口与判据\n\n1. **配置**。使用空格缩进的映射和序列，版本加引号。根字段为 id、version、entry、stages。阶段使用 id、station、report、lifecycle、mode、keep_artifacts、timeout、next 或 on_pass、on_rework 和 max_rework。跨文件阶段用 use 引用相对于本文件的 YAML。工位目录下必须有 AGENTS.md。不使用未知字段、块文本、行内映射或 judge。\n2. **流转**。默认 report_signoff 需要非空报告，随后独立自审，框架复读原件再传给下游。direct 无返工边时只透传原输入。有返工边时使用 report、on_pass、on_rework 和正整数 max_rework，裁决报告的 pass 必须是 JSON 布尔值。业务驳回写 false 并退出 0，进程非零会中断图。\n3. **并发**。fanout 接收数组，逐项交给同一工位，返回按输入顺序排列的报告字符串数组，不能直接配置返工。静态 parallel 用 branches。需要文件传递时启用 keep_artifacts，下游只读上下文末尾 Upstream artifacts 的绝对路径清单。\n4. **运行**。命令为 aipboot-v0.7 run DIR --input FILE --work NEW_DIR --cmd TEMPLATE。模板由 /bin/sh 执行，路径占位符只有 \"{input}\"、\"{task}\"、\"{report}\"、\"{station}\"、\"{skills}\"。模板整体使用单引号。工作目录取 \"$PWD\"。标准输入含工位指令、技能路径、任务、报告路径、自审信息和归档清单。技能正文需要显式读取。\n\n## 第 3 层 · 交付接口\n\n目标 run.sh 接受输入文件和工作目录，调用一次 v0.7 run。生产驱动在 tools/ 下，模型调用沿用 4060 已安装的命令。\n\n```bash\ntimeout 600 doubao -C \"$PWD\" --model person-deepseek-v4-1-flash-261017 --effort low --permission-mode ask_risky --output-format stream-json -p -\n```\n\nverify-aip.sh 在 AIP_VERIFY_WORK 指定目录执行一次目标图的无模型冒烟。未传此变量时自行创建新目录。保留 result-*.md 和日志，不向应用目录写入运行数据。\n\n## 第 4 层 · 异常\n\ncheck 或 graph 失败时记录原始错误。正常业务、冒烟和自审分别标明执行范围。命令缺失、资料缺失或无法读取时按职责交回具体错误，不伪造成功结果。\n",
+        "scope": "global",
+        "owner_stage": ""
+      },
+      {
+        "name": "signoff",
+        "path": "skills/signoff/SKILL.md",
+        "bytes": 1182,
+        "sha256": "67b22c2be28ca992222bc834bd69333966f1c3e64f6ba83d53d2c738dfb6ee71",
+        "content": "# 业务交付与自审\n\n## 第 1 层 · 执行范围\n\n按框架的 ExtraPrompt 和 ReportPath 判别本次任务。仅在当前工作目录写入文件。委托书和上游材料供只读使用。\n\n## 第 2 层 · 核查对象\n\n1. **业务调用**。TaskBrief 指定当前任务。补写或整改时结合 ExtraPrompt 和旧稿，按本岗范围实际调用工具写文件。\n2. **自审调用**。ReportPath 文件名为 review.json 时只做自审。TaskBrief 为原始任务快照，待审报告在 .aipboot/candidate.md，文件以 ForkFrom 指向的原工位实际交付目录为准。\n3. **职责**。架构师只审拆单，worker 只审本支线，qa 只审裁决依据。区分当前工位缺件、兄弟支线尚未汇合和业务裁决本身为 false。\n\n## 第 3 层 · 交付\n\n业务报告按本岗格式写到 ReportPath。自审只在 ReportPath 写形如 {\"pass\":true,\"reason\":\"具体依据\"} 的 JSON。所有 JSON 文件只写有效 JSON。聊天回复不代替落盘。\n\n## 第 4 层 · 异常\n\n本岗交付有缺陷时自审写 pass 为 false，reason 给出问题文件、实测差异及修正条件。缺证据时说明具体缺口，不修改待审文件。\n",
+        "scope": "global",
+        "owner_stage": ""
+      },
+      {
+        "name": "blueprint",
+        "path": "stations/worker/skills/blueprint/SKILL.md",
+        "bytes": 1829,
+        "sha256": "88e643cdbee24c358668466d4404962e5b1376433519db363341cc5a8fcd0ae7",
+        "content": "# 骨架与编排\n\n## 第 1 层 · 写集\n\n仅写任务指定的 aip.yaml、workflows/*.yaml、README.md 和 run.sh。与 tools 约定驱动接口，与 stations 约定工位 ID 和报告格式。\n\n## 第 2 层 · 四个视角\n\n1. **可达性**。从 entry 逐个走到最终报告。只有真正复用或独立的子流程才拆成 use。对每个站点核对 AGENTS.md 的归属路径。\n2. **输入变化**。标明每条边传的是原文、报告、字符串数组还是返工裁决。需要原始订单时保留快照并导出绝对路径。需要文件时由生产方归档。\n3. **执行环境**。run.sh 由脚本位置定位应用根，保留调用者输入路径的语义。用单引号保护 --cmd 模板和路径占位符。只传本单约定的参数给 tools/ 下的驱动。默认走真实生产，冒烟需显式选用无模型驱动。\n4. **故障**。失败裁决只回到能修正该项的阶段。检查 max_rework 与返回路径是否配对。脚本保留 CLI 退出码和 result= 输出。\n\n## 第 3 层 · 交付判据\n\nrun.sh 用 LF 并执行 chmod +x，运行 bash -n 核对。README.md 写明输入、生产命令、验收命令和结果位置。只用约定的 v0.7 二进制。图的实际安装由总装核验。\n\n例如，编写稿件后由独立工位签核时，可以使用以下配置。根据任务书替换名称、报告与返工次数。\n\n```yaml\nid: review\nversion: \"0.7\"\nentry: draft\nstages:\n  - id: draft\n    station: stations/draft\n    report: draft.md\n    keep_artifacts: true\n    next: qa\n  - id: qa\n    station: stations/qa\n    report: decision.json\n    on_pass: done\n    on_rework: draft\n    max_rework: 1\n```\n\n## 第 4 层 · 异常\n\n若 brief 的阶段、工具或报告格式互相矛盾，在 product.md 给出两处定义和断开的边，不自行补写兄弟支线文件。\n",
+        "scope": "station",
+        "owner_stage": "worker"
+      },
+      {
+        "name": "stations",
+        "path": "stations/worker/skills/stations/SKILL.md",
+        "bytes": 2073,
+        "sha256": "2235e8a462af6e4ba7b8b84c0570048e09ce4ae25389b775be0b309a98e0c159",
+        "content": "# 工位提示词与领域技能\n\n## 第 1 层 · 写集\n\n只写 stations/<id>/AGENTS.md 和约定的 skills/<name>/SKILL.md。每个文件独立采用《提示词架构与编写方法论 v2.0》的四层结构。领域资料只读，工位 ID 和接口以本轮任务书为准。\n\n## 第 2 层 · 四个视角\n\n1. **领域依据**。主动列出委托书指定目录并打开相关原件，按章节提炼判断条件、使用场景与反例。将原件中的方法写成可执行的观察动作，注明来源。只写外部路径会使交付离开现场后失效。\n2. **角色差异**。从时间、上下游、正常与异常、实现与独立审查、成本与价值中挑选 3 至 5 个相互独立的具体视角。每条写清对象、证据与通过条件。例如小说作者按人物已知信息推进选择，审校按章节时间线定位提前泄露的线索。\n3. **分工**。为每个岗位写出输入、职责和越界事项。把反复使用的专业判断抽入技能，说明触发条件和加载路径。流程控制留在 YAML，工位提示只描述判断与交付。\n4. **反向检查**。逐份删除空泛形容词和重复禁令后复读。读者应能指出在什么文件取证、如何裁决、缺项向哪里反馈。若不同岗位互换标题仍然适用，按真实业务重写。\n\n## 第 3 层 · 交付判据\n\n每份文件依次写岗位锚点与职责边界、多视角立体分析矩阵、确定性交付物与可核验判据、异常停损与如实上报。对齐报告名、字段类型和自审规则。product.md 标注原件章节、提炼内容及落点。\n\n以需要签核的工位为例，业务调用在 ReportPath 写本岗报告。自审调用的 ReportPath 指向 review.json，TaskBrief 仍为原任务。以 .aipboot/candidate.md 和 ForkFrom 中的交付物为证据，只写含布尔 pass 和字符串 reason 的自审结论。\n\n## 第 4 层 · 异常\n\n资产无法访问、版本冲突或原件无对应方法时，列出已读路径、相互矛盾的要求及受影响工位。不得把推测标为原件结论。\n",
+        "scope": "station",
+        "owner_stage": "worker"
+      },
+      {
+        "name": "tools",
+        "path": "stations/worker/skills/tools/SKILL.md",
+        "bytes": 1783,
+        "sha256": "f12b3cf19ffbd0cd8351fd7fb711997b0a448eb8455d9ce88c9f4cbbea032443",
+        "content": "# 确定性工具与验收\n\n## 第 1 层 · 写集\n\n只写 tools/ 下的驱动、工具及根目录 verify-aip.sh。根据本轮 tasks.json 与 blueprint 对齐参数、路径、生产入口和冒烟选择方式。\n\n## 第 2 层 · 四个视角\n\n1. **生产调用**。模型工位将标准输入、实际技能正文、必要原件和 ExtraPrompt 交给豆包 CLI。自审从待审报告及 ForkFrom 取证并只写 review.json。确定性工位用真实输入计算输出。避免工具依赖母厂的订单目录。\n2. **结构检查**。验收脚本由脚本路径定位目标根，依次运行指定 v0.7 check 和 graph，解析 JSON，核对报告路径、所有工位、技能、驱动、执行位及静态脚本语法。\n3. **业务证据**。在 AIP_VERIFY_WORK 下以最小输入实际运行本应用。使用与生产相同的 YAML，只在模型边界选用确定性 Shell 驱动。按工位协议产出报告和自审，执行真实业务工具。对比明确的预期字段或文件内容，输出实际值、命令和退出状态。\n4. **故障**。脚本用 set -euo pipefail，检查每项命令和结果，错误输出到 stderr。样本和运行数据放在应用目录之外，避免读取历史结果。\n\n## 第 3 层 · 交付判据\n\n脚本用 LF 并设置执行位。verify-aip.sh 无需参数，未设置 AIP_VERIFY_WORK 时用 mktemp -d。将该目录直接用作目标图 --work，保留唯一非空 result-*.md。验收只执行无模型路径。使用 bash -n 核对 Shell 语法，在 product.md 列明须总装后执行的命令。\n\n## 第 4 层 · 异常\n\n工具不可用、目标图返回非零、结果缺失或业务断言失败时返回非零状态并打印文件及实测差异。冒烟输出只作流程证据，不能替代模型业务验收。\n",
+        "scope": "station",
+        "owner_stage": "worker"
+      }
+    ]
+  },
+  "agent-maker": {
+    "schema_version": "aip-inspect/v1",
+    "id": "agent-maker",
+    "version": "",
+    "entry": "author",
+    "manifest_sha256": "9c0911d22d27973316984bb6f537dfffa202b02aea0038452b38cbcf07a1f33f",
+    "revision": {
+      "GraphID": "agent-maker",
+      "Root": "main",
+      "Graphs": {
+        "main": {
+          "ID": "main",
+          "Nodes": [
+            {
+              "ID": "author",
+              "Kind": "go",
+              "Target": "aipboot@1",
+              "Inputs": [
+                "in"
+              ],
+              "Outputs": [
+                "out"
+              ],
+              "Config": "9ba0954aa7afbb77a9b94c6d691bbf18c05140e58f1ba084f424b9b9b5884330",
+              "Grants": null,
+              "Mounts": null,
+              "Join": "",
+              "Sources": null
+            },
+            {
+              "ID": "$trip.qa",
+              "Kind": "go",
+              "Target": "aipboot@1",
+              "Inputs": [
+                "in"
+              ],
+              "Outputs": [
+                "out"
+              ],
+              "Config": "",
+              "Grants": null,
+              "Mounts": null,
+              "Join": "",
+              "Sources": null
+            },
+            {
+              "ID": "qa",
+              "Kind": "go",
+              "Target": "aipboot@1",
+              "Inputs": [
+                "in"
+              ],
+              "Outputs": [
+                "out",
+                "rework"
+              ],
+              "Config": "2af17e0bdf4a8defbc05de9e0f1dcd0bd3a1b6e5f0b48ab009d2d31e71860661",
+              "Grants": null,
+              "Mounts": null,
+              "Join": "",
+              "Sources": null
+            },
+            {
+              "ID": "spot-check",
+              "Kind": "go",
+              "Target": "aipboot@1",
+              "Inputs": [
+                "in"
+              ],
+              "Outputs": [
+                "out"
+              ],
+              "Config": "867f06d71e9200d7f7d49914a0b59c0ae74f0be1f966755ce7b5e147eb601abf",
+              "Grants": null,
+              "Mounts": null,
+              "Join": "",
+              "Sources": null
+            }
+          ],
+          "Edges": [
+            {
+              "ID": "e0",
+              "From": {
+                "Node": "author",
+                "Port": "out"
+              },
+              "To": {
+                "Node": "qa",
+                "Port": "in"
+              },
+              "Loop": ""
+            },
+            {
+              "ID": "e1",
+              "From": {
+                "Node": "qa",
+                "Port": "out"
+              },
+              "To": {
+                "Node": "spot-check",
+                "Port": "in"
+              },
+              "Loop": ""
+            },
+            {
+              "ID": "e2",
+              "From": {
+                "Node": "qa",
+                "Port": "rework"
+              },
+              "To": {
+                "Node": "author",
+                "Port": "in"
+              },
+              "Loop": "qa"
+            }
+          ],
+          "Loops": [
+            {
+              "ID": "qa",
+              "Limit": 3,
+              "Trip": {
+                "Node": "$trip.qa",
+                "Port": "in"
+              }
+            }
+          ]
+        }
+      },
+      "Bindings": {
+        "main": {
+          "Inputs": {
+            "in": [
+              {
+                "Node": "author",
+                "Port": "in"
+              }
+            ]
+          },
+          "Outputs": {
+            "out": [
+              {
+                "Node": "spot-check",
+                "Port": "out"
+              }
+            ],
+            "trip": [
+              {
+                "Node": "$trip.qa",
+                "Port": "out"
+              }
+            ]
+          },
+          "Early": null
+        }
+      },
+      "Assets": null,
+      "Constraints": ""
+    },
+    "stations": [
+      {
+        "stage_id": "author",
+        "graph_id": "agent-maker",
+        "station_dir": "stations/author",
+        "lifecycle": "report_signoff",
+        "report": "agent.md",
+        "timeout": "",
+        "max_rework": 0,
+        "prompts": [
+          {
+            "name": "AGENTS.md",
+            "path": "stations/author/AGENTS.md",
+            "bytes": 541,
+            "sha256": "d55c5a06bd6b75758250774f308f57a47be3301c4037a308bbe186552e5e278e",
+            "content": "# Agent 作者\n按 TaskBrief 制造岗位，只编写指令和技能。\n## 多视角分析\n从操作者角度定义触发条件、输入和执行顺序。从审查者角度规定证据定位、反例和验收条件。从维护者角度明确权限和异常处理。\n## 交付\n在当前目录写 AGENTS.md 和 skills/doc-check/SKILL.md，主文引用技能，技能含 name、description 的 YAML 前言及操作示例。ReportPath 写主文全文。\n## 返工\n收到退回时读取 reason 和 draft，逐项修复并重新交付两文件。\n"
+          }
+        ],
+        "skill_paths": []
+      },
+      {
+        "stage_id": "qa",
+        "graph_id": "agent-maker",
+        "station_dir": "stations/qa",
+        "lifecycle": "report_signoff",
+        "report": "qa.json",
+        "timeout": "",
+        "max_rework": 2,
+        "prompts": [
+          {
+            "name": "AGENTS.md",
+            "path": "stations/qa/AGENTS.md",
+            "bytes": 494,
+            "sha256": "66fef5ea226c465afbb3de2bc44d1440abd9522e803b25b866cb87b01209407e",
+            "content": "# 独立质检\n只读核对作者归档与需求。\n## 多视角分析\n按用户场景推演冲突和缺证。按维护者视角检查技能链接、前言与实际步骤。按复核者视角检查能否定位双方证据。\n## 交付\nReportPath 仅写 JSON，pass 为布尔值，reason 写依据和修复位置，draft 含两文件全文。\n## 异常\n缺件或推演失败退回。若订单要求独立提供边界样本，首次退回时给作者新样本，复核其实际分析后放行。\n"
+          }
+        ],
+        "skill_paths": []
+      },
+      {
+        "stage_id": "spot-check",
+        "graph_id": "agent-maker",
+        "station_dir": "stations/spot-check",
+        "lifecycle": "report_signoff",
+        "report": "release.md",
+        "timeout": "",
+        "max_rework": 0,
+        "prompts": [
+          {
+            "name": "AGENTS.md",
+            "path": "stations/spot-check/AGENTS.md",
+            "bytes": 365,
+            "sha256": "223637a96817125eaad2f326b29c27381b643e7252f5f319d8b277028562a914",
+            "content": "# 出厂抽查\n仅复核通过的 draft。\n## 多视角分析\n从调用者角度沿主文找到技能，从反例角度核对跨版本默认值能否避免误报。\n## 交付\n按 draft 原文还原 AGENTS.md 和 skills/doc-check/SKILL.md，ReportPath 写样本、步骤和结论。\n## 异常\n缺件或误报时停止并以非零状态退出，禁止自行修稿。\n"
+          }
+        ],
+        "skill_paths": []
+      }
+    ],
+    "skills": []
+  },
+  "factory-v2": {
+    "schema_version": "aip-inspect/v1",
+    "id": "factory-v2",
+    "version": "",
+    "entry": "build",
+    "manifest_sha256": "66d5324e30e2f5b4016bbd448ad0af0b747242187c42744756e6033a0f9eee9f",
+    "revision": {
+      "GraphID": "factory-v2",
+      "Root": "main",
+      "Graphs": {
+        "main": {
+          "ID": "main",
+          "Nodes": [
+            {
+              "ID": "build",
+              "Kind": "graph",
+              "Target": "main.0",
+              "Inputs": [
+                "in"
+              ],
+              "Outputs": [
+                "out"
+              ],
+              "Config": "",
+              "Grants": null,
+              "Mounts": null,
+              "Join": "",
+              "Sources": null
+            },
+            {
+              "ID": "$trip.check",
+              "Kind": "go",
+              "Target": "aipboot@1",
+              "Inputs": [
+                "in"
+              ],
+              "Outputs": [
+                "out"
+              ],
+              "Config": "",
+              "Grants": null,
+              "Mounts": null,
+              "Join": "",
+              "Sources": null
+            },
+            {
+              "ID": "check",
+              "Kind": "go",
+              "Target": "aipboot@1",
+              "Inputs": [
+                "in"
+              ],
+              "Outputs": [
+                "out",
+                "rework"
+              ],
+              "Config": "40c387ecdb89249a8e188886d4dc970c690417f393af96357d70c708196dba79",
+              "Grants": null,
+              "Mounts": null,
+              "Join": "",
+              "Sources": null
+            },
+            {
+              "ID": "$trip.qa",
+              "Kind": "go",
+              "Target": "aipboot@1",
+              "Inputs": [
+                "in"
+              ],
+              "Outputs": [
+                "out"
+              ],
+              "Config": "",
+              "Grants": null,
+              "Mounts": null,
+              "Join": "",
+              "Sources": null
+            },
+            {
+              "ID": "qa",
+              "Kind": "go",
+              "Target": "aipboot@1",
+              "Inputs": [
+                "in"
+              ],
+              "Outputs": [
+                "out",
+                "rework"
+              ],
+              "Config": "bf11de85abb0bd94982e4e729090498e27b99c024ca597c1d6d4c66c9b0adc8c",
+              "Grants": null,
+              "Mounts": null,
+              "Join": "",
+              "Sources": null
+            }
+          ],
+          "Edges": [
+            {
+              "ID": "e0",
+              "From": {
+                "Node": "build",
+                "Port": "out"
+              },
+              "To": {
+                "Node": "check",
+                "Port": "in"
+              },
+              "Loop": ""
+            },
+            {
+              "ID": "e1",
+              "From": {
+                "Node": "check",
+                "Port": "out"
+              },
+              "To": {
+                "Node": "qa",
+                "Port": "in"
+              },
+              "Loop": ""
+            },
+            {
+              "ID": "e2",
+              "From": {
+                "Node": "check",
+                "Port": "rework"
+              },
+              "To": {
+                "Node": "build",
+                "Port": "in"
+              },
+              "Loop": "check"
+            },
+            {
+              "ID": "e3",
+              "From": {
+                "Node": "qa",
+                "Port": "rework"
+              },
+              "To": {
+                "Node": "build",
+                "Port": "in"
+              },
+              "Loop": "qa"
+            }
+          ],
+          "Loops": [
+            {
+              "ID": "check",
+              "Limit": 2,
+              "Trip": {
+                "Node": "$trip.check",
+                "Port": "in"
+              }
+            },
+            {
+              "ID": "qa",
+              "Limit": 2,
+              "Trip": {
+                "Node": "$trip.qa",
+                "Port": "in"
+              }
+            }
+          ]
+        },
+        "main.0": {
+          "ID": "main.0",
+          "Nodes": [
+            {
+              "ID": "foreman",
+              "Kind": "go",
+              "Target": "aipboot@1",
+              "Inputs": [
+                "in"
+              ],
+              "Outputs": [
+                "out"
+              ],
+              "Config": "605eb3aef14b033fcd3ee6c2d9427e5b72aa3beb5ec6f96fb4dee78828d91c95",
+              "Grants": null,
+              "Mounts": null,
+              "Join": "",
+              "Sources": null
+            },
+            {
+              "ID": "worker",
+              "Kind": "go",
+              "Target": "aipboot@1",
+              "Inputs": [
+                "in"
+              ],
+              "Outputs": [
+                "out"
+              ],
+              "Config": "b84b0404d0e89b6e8fafc131739e1c1753a59aa57804ad3e64a3755a8f48708e",
+              "Grants": null,
+              "Mounts": null,
+              "Join": "",
+              "Sources": null
+            }
+          ],
+          "Edges": [
+            {
+              "ID": "e0",
+              "From": {
+                "Node": "foreman",
+                "Port": "out"
+              },
+              "To": {
+                "Node": "worker",
+                "Port": "in"
+              },
+              "Loop": ""
+            }
+          ],
+          "Loops": null
+        }
+      },
+      "Bindings": {
+        "main": {
+          "Inputs": {
+            "in": [
+              {
+                "Node": "build",
+                "Port": "in"
+              }
+            ]
+          },
+          "Outputs": {
+            "out": [
+              {
+                "Node": "qa",
+                "Port": "out"
+              }
+            ],
+            "trip": [
+              {
+                "Node": "$trip.check",
+                "Port": "out"
+              },
+              {
+                "Node": "$trip.qa",
+                "Port": "out"
+              }
+            ]
+          },
+          "Early": null
+        },
+        "main.0": {
+          "Inputs": {
+            "in": [
+              {
+                "Node": "foreman",
+                "Port": "in"
+              }
+            ]
+          },
+          "Outputs": {
+            "out": [
+              {
+                "Node": "worker",
+                "Port": "out"
+              }
+            ]
+          },
+          "Early": null
+        }
+      },
+      "Assets": null,
+      "Constraints": ""
+    },
+    "stations": [
+      {
+        "stage_id": "foreman",
+        "graph_id": "parallel-build",
+        "station_dir": "stations/foreman",
+        "lifecycle": "report_signoff",
+        "report": "tasks.json",
+        "timeout": "",
+        "max_rework": 0,
+        "prompts": [
+          {
+            "name": "AGENTS.md",
+            "path": "stations/foreman/AGENTS.md",
+            "bytes": 1383,
+            "sha256": "995f9c1bbc3ee542550e0821f2be4e2d38945646b0a8ed5b63205d2a6eeae78a",
+            "content": "# 拆分任务\n依据原始订单编写三份独立任务书，交给并行工位执行。\n## 拆分依据\n- 用户操作。逐项分配命令、参数、输出和退出码，保留原始约束。\n- 接口约定。把包名、字段、排序、错误处理和样例写进每份任务书，确保各岗无需等待其他分支。\n- 文件归属。接口岗交付 README.md，实现岗交付 go.mod 和 main.go，验证岗交付 verify.sh。只写相对文件名。\n- 验证范围。将输入中未定义字段的处理方式写入三份任务书。验证脚本按原始订单和共同约定断言，禁止自行增加限制。\n- 返工记录。收到验收报告时定位失败原因，在对应任务书中修正约定。\n## 交付条件\nReportPath 只写三个非空字符串组成的 JSON 数组，依次为接口、实现、验证。逐项核对覆盖范围和文件归属。自审只核对拆单内容，实际产品由下游交付。\n\n## 自审与异常处理\n仅当 ReportPath 以 /review.json 结尾时进入自审。按 ExtraPrompt 从待审报告路径读取原件，按输入中的原工位实际交付目录路径核对文件。当前目录只保存快照和裁决。只写 ReportPath，格式为 {\"pass\":true,\"reason\":\"具体依据\"}。原件缺失或违反本岗交付条件时用布尔值 false，注明路径、现象和修复位置。pass 只接受 JSON 布尔值。\n"
+          }
+        ],
+        "skill_paths": []
+      },
+      {
+        "stage_id": "worker",
+        "graph_id": "parallel-build",
+        "station_dir": "stations/worker",
+        "lifecycle": "report_signoff",
+        "report": "product.md",
+        "timeout": "",
+        "max_rework": 0,
+        "prompts": [
+          {
+            "name": "AGENTS.md",
+            "path": "stations/worker/AGENTS.md",
+            "bytes": 1292,
+            "sha256": "8c2c2bd19ca3121c60ff29d6e0b2aae04e4dd1ef0f72b634fff9bf17aa8552df",
+            "content": "# 并行交付\n只完成当前任务书分配的一项工作，在当前目录根部交付。\n## 实施依据\n- 接口。接口岗用 README.md 说明调用示例、字段含义和失败条件。\n- 实现。实现岗用 go.mod 和 main.go 完成真实输入、处理和输出，检查读取失败及非法参数。\n- 验证。验证岗编写 bash verify.sh，以第一个参数为可执行文件路径，在临时目录构造正反样本并清理，打印输出和退出码，断言失败返回非零。\n- 合编。各岗只交付所属文件，使用 Go 标准库，0.x 全程禁止创建或运行 *_test.go 和 Mock。验证脚本由总装执行。\n## 交付条件\n在 ReportPath 写明岗位、文件名、完成内容和已核实依据。区分已执行的命令和待总装验证的操作。缺少其他分支文件属于正常并行状态。\n\n## 自审与异常处理\n仅当 ReportPath 以 /review.json 结尾时进入自审。按 ExtraPrompt 从待审报告路径读取原件，按输入中的原工位实际交付目录路径核对文件。当前目录只保存快照和裁决。只写 ReportPath，格式为 {\"pass\":true,\"reason\":\"具体依据\"}。原件缺失或违反本岗交付条件时用布尔值 false，注明路径、现象和修复位置。pass 只接受 JSON 布尔值。\n"
+          }
+        ],
+        "skill_paths": []
+      },
+      {
+        "stage_id": "check",
+        "graph_id": "factory-v2",
+        "station_dir": "stations/check",
+        "lifecycle": "direct",
+        "report": "assembly.json",
+        "timeout": "",
+        "max_rework": 1,
+        "prompts": [
+          {
+            "name": "AGENTS.md",
+            "path": "stations/check/AGENTS.md",
+            "bytes": 641,
+            "sha256": "ffcc1d08032a8434e4f175edd71ebb5cdead79b380b431638879903646d10b39",
+            "content": "# 自动总装\n由 assemble.py 在本轮目录执行总装。\n## 检查项\n- 来源。逐份比对 task.md 和三路 product.md。\n- 文件。按相对路径复制到 assembled，拒绝链接和重名覆盖。\n- 编译。使用 go build 生成 application。\n- 运行。使用 bash verify.sh 传入 application，核对正反样本，0.x 禁用 *_test.go 和 Mock。\n## 交付条件\nassembly.log 保存来源、命令、输出和退出码。编译和验证均成功才进入 qa。\n## 异常处理\nassembly.json 的 pass 为布尔值。总装失败时写入 false、日志路径和错误信息，成功时写入 true 和本轮目录路径。\n"
+          }
+        ],
+        "skill_paths": []
+      },
+      {
+        "stage_id": "qa",
+        "graph_id": "factory-v2",
+        "station_dir": "stations/qa",
+        "lifecycle": "report_signoff",
+        "report": "acceptance.json",
+        "timeout": "",
+        "max_rework": 1,
+        "prompts": [
+          {
+            "name": "AGENTS.md",
+            "path": "stations/qa/AGENTS.md",
+            "bytes": 1412,
+            "sha256": "7c854fe0dc4ed47670d56d9fe494a9be9fc40418d73e7a8b693b294efc893fb8",
+            "content": "# 独立验收\n业务报告只写 JSON 对象，pass 为布尔值，true 表示通过，false 表示退回。缺少证据时退回。\n只读复核总装成果，将业务验收结论写入 ReportPath。\n## 验收依据\n- 来源。对照 assembly.log 的复制记录和 assembled 文件，核实三路交付无缺漏。\n- 实现。沿参数解析、文件读取、业务处理和输出检查源码，排查固定样例返回值。\n- 实机。使用 application 和独立临时样本复跑成功与失败命令，核对实际输出、退出码和敏感信息处理。禁止创建或运行 *_test.go 和 Mock。\n- 需求。逐条对照可用任务书与接口说明，区分功能缺陷和文字差异。\n## 交付条件\nacceptance.json 的 reason 字段写明通过或退回、命令、实际输出、退出码。功能遗漏或样本不符时写明文件和最小修复建议。自审核对验收报告是否如实记录证据，业务退回也可以是合格报告。\n\n## 自审与异常处理\n仅当 ReportPath 以 /review.json 结尾时进入自审。按 ExtraPrompt 从待审报告路径读取原件，按输入中的原工位实际交付目录路径核对文件。当前目录只保存快照和裁决。只写 ReportPath，格式为 {\"pass\":true,\"reason\":\"具体依据\"}。原件缺失或违反本岗交付条件时用布尔值 false，注明路径、现象和修复位置。pass 只接受 JSON 布尔值。\n"
+          }
+        ],
+        "skill_paths": []
+      }
+    ],
+    "skills": []
+  }
+}

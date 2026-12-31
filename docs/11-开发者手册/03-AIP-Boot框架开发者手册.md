@@ -548,3 +548,60 @@ stages:
 | `aipboot/exec_runner.go`、`aipboot/process_linux.go`、`aipboot/process_other.go` | 输入、短路径、日志、进程组和等待时限 |
 | `cmd/aipboot/main.go` | `cli`、`run`、`judge.Judge`、`runner.PublishReport`、`publishResult` |
 | `contract/graph.go`、`internal/engine/routing.go` | 图结构、成员汇合、反馈计数和熔断投递 |
+
+## aip-inspect/v1 自省清单与大屏透明注册契约
+
+使用 AIP Boot v0.8 的 `aipboot inspect` 命令导出流水线拓扑、工位提示词和技能包。命令读取配置并编译图，不启动工位。
+
+### 导出自省清单
+
+```text
+aipboot inspect <aip-dir> [--out <path>]
+```
+
+| 参数 | 是否必填 | 说明 |
+| --- | --- | --- |
+| `<aip-dir>` | 是 | AIP 根目录，例如 `aipboot/examples/zhengling-aip` |
+| `--out <path>` | 否 | 将 UTF-8 JSON 写入指定文件。省略时输出到标准输出 |
+
+在 AIP Boot 仓库根目录执行以下命令。
+
+```sh
+aipboot inspect aipboot/examples/zhengling-aip --out aipboot/examples/zhengling-aip/inspect.json
+```
+
+命令成功时退出码为 `0`。运行或文件读写失败时返回 `1`。参数或流水线配置校验失败时返回 `2`。
+
+### 返回结果
+
+JSON 顶层包含 `schema_version`（固定为 `aip-inspect/v1`）、`id`、`version`、`entry`、`manifest_sha256`、`revision`、`stations` 和 `skills`。其中 `revision` 与 `aipboot graph` 的输出结构一致。计算 `manifest_sha256` 时，移除该字段，递归按键排序，保留数组顺序，对无缩进、无尾换行的 UTF-8 JSON 计算 SHA-256。
+
+#### 工位信息
+
+`stations` 按阶段声明顺序列出工位。遇到 `use`、内嵌子图或并行分支时递归展开。图容器和编译器生成的控制节点没有独立的提示词。
+
+| 字段 | 说明 |
+| --- | --- |
+| `graph_id`、`stage_id` | 所属工作流 ID 和阶段 ID。匿名子图使用编译后的图键 |
+| `station_dir` | 相对于 AIP 根目录的工位路径 |
+| `lifecycle`、`report`、`timeout` | 生命周期、报告路径和超时时间 |
+| `max_rework` | 允许的返工次数。例如 `regression` 配置为 `2`，第 3 次失败时进入超限节点 |
+| `prompts` | 工位目录下的 Markdown 文件。`AGENTS.md` 排在首位，其余文件按相对路径排序 |
+| `skill_paths` | 工位自有技能包和 `AGENTS.md` 中按名称或相对路径引用的全局技能包路径 |
+
+例如，政令 AIP 的 `archive` 阶段引用 `workflows/archive.yaml`。主图节点的 `Target` 为 `main.3`，子图工位的 `graph_id` 为 `publish-decision`，`stage_id` 为 `archive`。读取子图时，使用 `Target` 查找 `revision.Graphs` 中的图，按展开顺序匹配工位。
+
+#### 提示词和技能包
+
+`prompts[]` 和 `skills[]` 均包含 `name`、`path`、`bytes`、`sha256` 和 `content`。路径相对于 AIP 根目录，使用 `/` 分隔。字节数和摘要按原始文件计算，`content` 保留完整 UTF-8 文本及换行。
+
+| 技能包路径 | `scope` | `owner_stage` |
+| --- | --- | --- |
+| `skills/**/SKILL.md` | `global` | 空字符串 |
+| `<station_dir>/.agents/skills/**/SKILL.md`、`<station_dir>/skills/**/SKILL.md` | `station` | 所属阶段 ID |
+
+### 在开发站查看
+
+在 OfficeOS 仓库根目录执行 `python -X utf8 dev-portal/sync.py`。脚本自动收录各 AIP 目录下的 `inspect.json`。对于已登记的 AIP，脚本也可读取 `receipts/inspect.json`。清单缺失或已过期时，脚本使用本机的 AIP Boot 命令，或将本机配置与 Markdown 文件传给 4060 上的 AIP Boot v0.8 导出清单。
+
+同步后，[流水线图谱](#pipeline) 读取以 AIP ID 为键的 `inspects.json`。选择工位可查看提示词和关联技能包，选择**全部技能包**可查看当前 AIP 的全部技能包。同步脚本同时将各清单的 `revision` 写入 `graphs.json`。

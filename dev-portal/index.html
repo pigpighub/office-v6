@@ -76,12 +76,42 @@
       <button id="top" data-icon="up">返回顶部</button>
     </aside>
     <section id="pipeline" hidden>
-      <nav class="trail"><a href="#doc-00">开发站</a> / 流水线图谱</nav>
-      <h1>AIP 流水线图谱</h1>
-      <label>选择流水线<select aria-label="选择流水线"></select></label>
-      <div class="canvas">正在加载图谱…</div>
-      <p></p>
-      <a id="example-link"></a>
+      <div class="pipeline-bar">
+        <h1>AIP 流水线图谱</h1>
+        <select aria-label="选择流水线"></select>
+        <span id="pipeline-summary"></span>
+        <button id="all-skills" data-icon="box" aria-controls="inspector">全部技能包</button>
+      </div>
+      <div class="pipeline-body">
+        <div class="map">
+          <div class="map-bar">
+            <span data-icon="flow">流水线</span>
+            <span class="legend">执行</span><span class="legend return">返工 / 超限</span>
+            <a id="example-link" hidden>实战教程 ↗</a>
+          </div>
+          <div class="canvas">正在加载图谱…</div>
+          <div class="map-note">点击工位查看提示词和关联技能包</div>
+        </div>
+        <aside id="inspector" aria-labelledby="inspect-title" hidden>
+          <div class="inspect-head">
+            <h2 id="inspect-title" tabindex="-1"></h2>
+            <button id="inspect-close" data-icon="close" aria-label="关闭详情"></button>
+          </div>
+          <dl id="station-meta"></dl>
+          <div id="file-list"></div>
+          <div id="file-pane">
+            <div class="file-bar">
+              <div class="modes" role="group" aria-label="阅读模式">
+                <button aria-pressed="true">Markdown</button>
+                <button aria-pressed="false">原文</button>
+              </div>
+              <button id="file-copy" data-icon="copy" aria-live="polite">复制原文</button>
+            </div>
+            <div id="file-info"></div>
+            <article id="file-content" tabindex="0" aria-label="文件内容"></article>
+          </div>
+        </aside>
+      </div>
     </section>
   </main>
   <template id="illustration">

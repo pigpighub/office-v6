@@ -698,3 +698,43 @@ Get-Content -Encoding UTF8 .\line-count.json
 | 门户能看页面但无法提交，或显示空统计 | 只读门户不代理 POST，不转交用户 Cookie | 直连应用提交和下载。依赖 Cookie 的 `cmd/aip` 统计结果只在原浏览器会话中可见 |
 ### 相关文档
 [开发站总览](00-README-开发站总览.md) · [DebugKit](02-DebugKit内核与探针开发手册.md) · [AIP Boot](03-AIP-Boot框架开发者手册.md) · [快速上手](04-快速上手-5分钟搭建第一个AIP.md) · [提示词](05-提示词架构与编写方法论.md) · [前端实时框架](06-AIP前端实时框架架构边界.md)
+
+## 第 6 章 · aip-inspect/v1 自省清单与大屏透明注册契约
+
+AIP 注册时须提供 `aip-inspect/v1` 自省清单。开发站根据同一份清单展示流水线、子图、工位提示词和技能包。打开[流水线图谱](#pipeline)，默认显示政令 AIP（`zhengling-aip`）。
+
+### 注册 AIP
+
+1. 将 AIP 目录放在 AIP Boot 仓库的 `aipboot/examples/` 下。目录中须包含 `aip.yaml`、引用的工作流和工位文件。
+2. 在 AIP Boot 仓库根目录执行以下命令，将自省清单保存在 AIP 目录中。将 `<id>` 替换为实际的目录名。
+
+```sh
+aipboot inspect aipboot/examples/<id> --out aipboot/examples/<id>/inspect.json
+```
+
+3. 在 OfficeOS 仓库根目录执行 `python -X utf8 dev-portal/sync.py`。同步脚本自动发现 `aipboot/examples/*/inspect.json`，校验摘要和原文，按清单中的 `id` 合并并发布。新增 AIP 无需修改前端代码。修改配置、提示词或技能包后，请重新导出并同步。
+
+开发站在同步成功后显示新版本。导出的 `content` 会在公网完整展示。发布前请确认文件可公开阅读。
+
+### 自省清单
+
+单个 AIP 的清单为 UTF-8 JSON 对象。顶层字段如下。
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `schema_version` | string | 固定为 `aip-inspect/v1` |
+| `id` | string | AIP 的唯一标识，与 `revision.GraphID` 一致 |
+| `version` | string | AIP 版本。未指定时为空字符串 |
+| `entry` | string | 入口阶段 ID |
+| `manifest_sha256` | string | 排除该字段后对规范化 JSON 计算的 SHA-256，使用 64 位十六进制字符串 |
+| `revision` | object | 与 `aipboot graph` 一致的完整图结构，包含 `GraphID`、`Root`、`Graphs` 和 `Bindings` |
+| `stations` | array | 主图和子图的工位信息，包含提示词全文和关联技能包路径 |
+| `skills` | array | 全局和工位技能包的完整列表。没有技能包时为 `[]` |
+
+### 获取流水线和工位文件
+
+- [inspects.json](https://dev.cnalzsy.top/inspects.json) 以 AIP ID 为键，值为上述自省清单。选择 AIP 后，页面从 `revision.Root` 开始遍历 `revision.Graphs`，遇到子图时按节点的 `Target` 继续展开。
+- [graphs.json](https://dev.cnalzsy.top/graphs.json) 保留原有接口。同一 ID 对应的值等于清单中的 `revision`，已有图谱客户端可继续使用。
+- 点击工位后，页面读取 `stations[].prompts`，并按 `skill_paths` 与 `skills[].path` 关联技能包。点击**全部技能包**可查看未被当前工位引用的技能包。
+
+例如，政令 AIP 的 `decree` 工位关联 `commercial-contract-drafting` 和 `strategy`。点击**原文**可查看文件全文。点击**复制原文**可复制 `content`，与当前阅读模式无关。文件信息显示相对路径、字节数和 SHA-256 的前 12 位。完整摘要见清单。
