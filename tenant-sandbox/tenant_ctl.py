@@ -13,7 +13,7 @@ import socket
 import subprocess
 import sys
 
-VERSION = "0.3.0"
+VERSION = "0.4.0"
 SECOND = 1_000_000
 DEFAULT_LIMITS = {"max_runs": 100, "max_seconds": 36000}
 HERE = Path(__file__).resolve().parent
@@ -29,7 +29,7 @@ FILES = {
     "stations/qa/AGENTS.md": "66fef5ea226c465afbb3de2bc44d1440abd9522e803b25b866cb87b01209407e",
     "stations/spot-check/AGENTS.md": "223637a96817125eaad2f326b29c27381b643e7252f5f319d8b277028562a914",
 }
-USERS = {"tenant-a": 41001, "tenant-b": 41002}
+USERS = {"tenant-a": 41001, "tenant-b": 41002, "tenant-c": 41003}
 LABEL = "office.tenant-sandbox.run"
 QUOTA = dict(cpu_millis=500, memory_mib=256, pids=64, output_mib=64, tmp_mib=16,
              lifetime_seconds=1800)
@@ -58,8 +58,9 @@ def checked(path, digest):
 
 def record(name, run, event, **fields):
     with (STATE / "quota.jsonl").open("a") as log:
+        fcntl.flock(log, fcntl.LOCK_EX)
         print(json.dumps(dict(time=now(), version=VERSION, tenant=name, run_id=run, event=event,
-                              quota=QUOTA, **fields)), file=log)
+                              quota=QUOTA, pid=os.getpid(), **fields)), file=log, flush=True)
 
 
 def elapsed(start, finish):
@@ -93,6 +94,7 @@ def ledger(name):
     log = STATE / "quota.jsonl"
     if log.exists():
         with log.open() as stream:
+            fcntl.flock(stream, fcntl.LOCK_SH)
             for row in map(json.loads, stream):
                 if row["tenant"] != name:
                     continue
@@ -237,7 +239,8 @@ def up(account, image, run, lifetime):
     require(budget * 1000 == q["cpu_millis"] * period and int(memory) == q["memory_mib"] << 20
             and int(pids) == q["pids"], "cgroup limits not effective")
     limits = {"cpu.max": cpu, "memory.max": memory, "pids.max": pids}
-    record(name, run, "started", container=cid, image=image, cgroup=limits,
+    record(name, run, "started", container=cid, container_pid=info["State"]["Pid"],
+           image=image, cgroup=limits,
            lifetime_seconds=lifetime, limits=account["limits"])
     return dict(tenant=name, run_id=run, container=cid, uid=uid, cgroup=limits,
                 lifetime_seconds=lifetime,
@@ -247,11 +250,14 @@ def up(account, image, run, lifetime):
 
 def inspect(name):
     run, info = active(name)
+    started = now()
     raw = docker("exec", info["Id"], "aipboot-v0.8", "inspect", "/app/aip")
+    finished = now()
     pack = json.loads(raw)
     require(pack["schema_version"] == "aip-inspect/v1" and pack["id"] == "agent-maker"
             and len(pack["stations"]) == 3, "Unexpected inspect result")
-    record(name, run, "inspect", manifest_sha256=pack["manifest_sha256"])
+    record(name, run, "inspect", manifest_sha256=pack["manifest_sha256"],
+           exec_started=started, exec_finished=finished)
     return pack
 
 
@@ -263,24 +269,25 @@ def verify(rows):
                'echo "$1" > /output/owner; echo "$1" > "/output/$1"', "sh", markers[name])
     for row in rows:
         name = row["tenant"]
-        other = next(key for key in USERS if key != name)
+        peers = [value for key, value in markers.items() if key != name]
         pack = inspect(name)
         row["inspect"] = {k: pack[k] for k in ("schema_version", "id", "manifest_sha256")}
         row["inspect"]["stations"] = [s["stage_id"] for s in pack["stations"]]
         docker("exec", row["container"], "sh", "-ec", """
-            test "$(id -u)" = "$3"
+            test "$(id -u)" = "$2"
             test "$(cat /output/owner)" = "$1"
             test "$(cat /output/$1)" = "$1"
-            test ! -e "/output/$2"
+            shift 2
+            for peer do test ! -e "/output/$peer"; done
             test ! -e /var/run/docker.sock
             test ! -e /srv/office
             test ! -e /var/lib/docker
             test ! -w /app/aip/aip.yaml
             test ! -w /usr/local/bin/aipboot-v0.8
-        """, "sh", markers[name], markers[other], str(row["uid"]))
-        row.update(own_marker=markers[name], peer_marker_absent=markers[other],
+        """, "sh", markers[name], str(row["uid"]), *peers)
+        row.update(own_marker=markers[name], peer_markers_absent=peers,
                    same_path_owner_verified=True, docker_socket_absent=True)
-    require(rows[0]["inspect"] == rows[1]["inspect"], "Different inspect manifests")
+    require(all(row["inspect"] == rows[0]["inspect"] for row in rows), "Different inspect manifests")
 
 
 def main():
@@ -299,9 +306,16 @@ def main():
         parser.error("only limit accepts and requires nonnegative --max-runs or --max-seconds")
     os.umask(0o077)
     STATE.mkdir(parents=True, exist_ok=True)
-    with (STATE / "lock").open("w") as lock, ExitStack() as cleanup:
-        fcntl.flock(lock, fcntl.LOCK_EX)
-        accounts = {n: ledger(n) for n in ([args.tenant] if args.tenant else USERS)}
+    with ExitStack() as locks, ExitStack() as cleanup:
+        # Respect the old CLI's exclusive lock. Acquire tenant locks in a
+        # fixed order and keep them through rollback, settlement and billing.
+        shared = locks.enter_context((STATE / "lock").open("a"))
+        fcntl.flock(shared, fcntl.LOCK_SH)
+        names = [args.tenant] if args.tenant else sorted(USERS)
+        for name in names:
+            lock = locks.enter_context((STATE / (name + ".lock")).open("a"))
+            fcntl.flock(lock, fcntl.LOCK_EX)
+        accounts = {n: ledger(n) for n in names}
         if args.action in ("bill", "limit"):
             account = accounts[args.tenant]
             if changes:

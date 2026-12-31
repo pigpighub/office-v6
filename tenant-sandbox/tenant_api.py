@@ -1,6 +1,7 @@
 """Serve the tenant sandbox API on IPv4 loopback only."""
 import argparse
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from socketserver import ThreadingMixIn
 import json
 import os
 import re
@@ -10,6 +11,12 @@ import subprocess
 import sys
 
 from tenant_ctl import HERE, USERS, VERSION
+
+
+class TenantServer(ThreadingMixIn, HTTPServer):
+    # server_close joins non-daemon workers, including in-flight settlement.
+    daemon_threads = False
+    request_queue_size = 32
 
 
 def control(tenant, action):
@@ -94,7 +101,7 @@ def main():
             parser.error(f"set a distinct Bearer token in {key}")
         tokens[name] = token
 
-    # Finish the current CLI transaction before closing the listener.
+    # Stop accepting new requests, then drain all CLI transactions.
     stopping = False
 
     def stop(signum, frame):
@@ -103,7 +110,7 @@ def main():
 
     signal.signal(signal.SIGINT, stop)
     signal.signal(signal.SIGTERM, stop)
-    with HTTPServer(("127.0.0.1", args.port), Handler) as server:
+    with TenantServer(("127.0.0.1", args.port), Handler) as server:
         server.tokens = tokens
         server.timeout = 0.25
         print(json.dumps(dict(version=VERSION, host="127.0.0.1", port=server.server_port)),
