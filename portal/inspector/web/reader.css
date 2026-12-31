@@ -38,7 +38,16 @@ main:has(#aip-overview):has(#pipeline) { row-gap: 16px; padding-top: calc(var(--
 #aip-overview[hidden] { display: none }
 #aip-overview strong { color: var(--ink); font-size: 15px; font-weight: 600; margin-left: 3px }
 #aip-overview span:last-child { margin-left: auto }
-.map, #inspector { height: max(630px, calc(100dvh - var(--bar) - 190px)) }
+#aip-filters:not([hidden]) { grid-column: 1/-1; display: flex; flex-wrap: wrap; gap: 8px; min-width: 0 }
+#aip-filters button { display: inline-flex; align-items: center; gap: 7px; padding: 5px 13px;
+  min-height: 34px; border: 1px solid var(--line); border-radius: 999px;
+  color: #394867; font-size: 14px; font-weight: 500 }
+#aip-filters small { font-size: 12px; font-variant-numeric: tabular-nums; color: var(--muted) }
+#aip-filters button:enabled:hover { background: #f4f8ff; border-color: #abc9ff }
+#aip-filters button[aria-pressed=true] { color: var(--blue); background: #eef5ff; border-color: #abc9ff }
+#aip-filters button[aria-pressed=true] small { color: inherit }
+#aip-filters button:disabled { opacity: .55; cursor: default }
+.map, #inspector { height: max(630px, calc(100dvh - var(--bar) - 240px)) }
 @media (max-width: 960px) {
   #inspector { height: auto }
 }
@@ -71,6 +80,8 @@ main:has(#aip-overview):has(#pipeline) { row-gap: 16px; padding-top: calc(var(--
   .file-bar { flex-wrap: wrap }
 }
 @media (max-width: 460px) {
+  #aip-filters:not([hidden]) { gap: 6px }
+  #aip-filters button { font-size: 13px; padding-inline: 10px; gap: 5px }
   header .brand { font-size: 0; gap: 0 }
   header nav { gap: 8px; font-size: 13px }
   #export-review { font-size: 13px; padding: 7px }

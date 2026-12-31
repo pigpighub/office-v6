@@ -72,6 +72,29 @@ function showPipeline(hit) {
 
 // Use the authenticated picker's inventory, including newly registered IDs.
 const picker = document.querySelector('#pipeline select')
+const filters = document.querySelector('#aip-filters')
+const categories = [
+  {label: '全部'},
+  {label: '行政与L4', ids: ['zhengling-aip', 'l4-loop']},
+  {label: '工厂与质检', ids: ['aip-factory', 'factory-v2', 'agent-maker', 'skill-auditor-aip', 'doc-hygiene-aip']},
+  {label: '运维与门禁', ids: ['quota-guard-aip', 'release-gate-aip', 'backup-verify-aip']},
+  {label: '闭源创作', ids: ['novel-v39', 'novel-aip']}
+]
+const [all] = categories
+let category = all
+for (const item of categories) {
+  const button = element('button', item.label)
+  button.type = 'button'
+  button.append(element('small'))
+  button.onclick = () => {
+    const previous = picker.value
+    category = item
+    listPipelines(previous)
+    catalog.open = true
+    if (picker.value !== previous) showPipeline()
+  }
+  filters.append(button)
+}
 const catalog = document.createElement('details')
 catalog.id = 'aip-catalog'
 const heading = document.createElement('summary')
@@ -82,25 +105,35 @@ function markSelection() {
     button.setAttribute('aria-pressed', String(button.value === picker.value))
   }
 }
-function listPipelines() {
-  heading.textContent = `全部 AIP（${picker.options.length}）`
+function listPipelines(selected) {
+  const ids = Object.keys(packs)
+  if (category.ids && !category.ids.some(id => Object.hasOwn(packs, id))) category = all
+  categories.forEach((item, i) => {
+    const button = filters.children[i]
+    const count = item.ids ? item.ids.filter(id => Object.hasOwn(packs, id)).length : ids.length
+    button.lastElementChild.textContent = count
+    button.disabled = !count
+    button.setAttribute('aria-pressed', String(item === category))
+  })
+  filters.hidden = false
+  picker.replaceChildren()
   choices.replaceChildren()
-  for (const option of picker.options) {
+  for (const id of ids) {
+    if (category.ids && !category.ids.includes(id)) continue
+    picker.add(new Option(names[id] ? names[id] + ' · ' + id : id, id))
+    if (id === selected) picker.value = id
     const button = document.createElement('button')
     button.type = 'button'
-    button.value = option.value
-    button.textContent = names[option.value] || option.value
-    if (names[option.value]) {
-      const id = document.createElement('small')
-      id.textContent = option.value
-      button.append(id)
-    }
+    button.value = id
+    button.textContent = names[id] || id
+    if (names[id]) button.append(element('small', id))
     button.onclick = () => {
       picker.value = button.value
       picker.dispatchEvent(new Event('change'))
     }
     choices.append(button)
   }
+  heading.textContent = `${category.label} AIP（${picker.options.length}）`
   markSelection()
 }
 picker.closest('.pipeline-bar').after(catalog)
@@ -224,7 +257,11 @@ function highlight(target, text, pattern) {
 function openMatch(hit, pattern) {
   results.hidden = true
   catalog.open = false
-  picker.value = hit.id
+  // Search always covers the full catalog, including uncategorized AIPs.
+  if (category.ids && !category.ids.includes(hit.id)) {
+    category = all
+    listPipelines(hit.id)
+  } else picker.value = hit.id
   showPipeline(hit)
   const button = Array.from(document.querySelectorAll('#file-list button'))
     .find(el => el.title === hit.file.path)
@@ -263,6 +300,7 @@ function findMatches() {
   results.hidden = !term
   if (!term) return
   const pattern = new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'giu')
+  const query = term.toLowerCase()
   const hits = []
   for (const hit of index) {
     const {file, station, context} = hit
@@ -270,10 +308,13 @@ function findMatches() {
     const named = file.name.search(pattern) >= 0 || station?.stage_id.search(pattern) >= 0
     const path = file.path.search(pattern) >= 0
     if (!named && !path && at < 0 && context.search(pattern) < 0) continue
-    hits.push({hit, at, path, rank: named ? 0 : at >= 0 ? 1 : 2})
+    // Put the requested AIP ahead of files in other packs that mention it.
+    const exact = hit.id.toLowerCase() === query || names[hit.id]?.toLowerCase() === query
+    const rank = named ? 0 : at >= 0 ? 1 : 2
+    hits.push({hit, at, path, exact, rank})
   }
   const fragment = document.createDocumentFragment()
-  for (const {hit, at, path} of hits.sort((a,b) => a.rank - b.rank)) {
+  for (const {hit, at, path} of hits.sort((a,b) => b.exact - a.exact || a.rank - b.rank)) {
     const row = element('button')
     const context = element('small')
     const title = element('strong')
@@ -353,11 +394,7 @@ async function refreshCatalog() {
       const previous = packs[picker.value]
       index = searchIndex(next)
       packs = next
-      picker.replaceChildren()
-      for (const id of Object.keys(packs)) picker.add(new Option(names[id] ? names[id] + ' · ' + id : id, id))
-      const selected = previous?.id || 'zhengling-aip'
-      if (Object.hasOwn(packs, selected)) picker.value = selected
-      listPipelines()
+      listPipelines(previous?.id || 'zhengling-aip')
       showOverview()
       showSyncTime(response)
       if (previous?.manifest_sha256 !== packs[picker.value].manifest_sha256) showPipeline()
