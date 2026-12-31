@@ -36,11 +36,19 @@ def sources():
         if not folder.is_dir() or folder.name == '核验材料':
             continue
         for file in sorted(folder.glob('*.md')):
-            if file.parent != SERIAL and re.fullmatch(r'chapter-\d+-final\.md', file.name):
+            if folder == NOVEL:
+                yield 0, file
+            elif file.parent != SERIAL and re.fullmatch(r'chapter-\d+-final\.md', file.name):
                 yield 0, file
             elif file.name.endswith(('复盘.md', '定稿.md', '合集.md')) and file.name != '明日当-前五章合集.md':
                 yield 0, file
 
+    yield 1, ROOT / '第2行政年强制回归体检与第3行政年开局.md'
+    alignment = sorted((ROOT / '提示词对齐工程').glob('*.md'))
+    if len(alignment) < 4:
+        raise ValueError('提示词对齐工程文档缺失')
+    for file in alignment:
+        yield 2, file
     yield 1, ADMIN / '第1行政年强制回归体检与第2行政年建议.md'
     orders = [p for p in ADMIN.glob('*参政补充政令.md') if re.match(r'第\d+轮-', p.name)]
     reviews = sorted(ADMIN.glob('*反训复盘.md'))
@@ -50,9 +58,16 @@ def sources():
         yield 1, file
     for file in reviews + sorted(ADMIN.glob('夜攻*-*实测.md'), reverse=True):
         yield 1, file
+    yield 1, ROOT / '第2行政年-新版政令真问题拦截实测.md'
     for name in ('第2行政年-L4五环全绿实测', 'L4全自动大串联实测', 'L4完整体系实产与工厂v0.4提速复验报告',
                  'L4全自动大串联实测/蓝图巡检报告', 'L4全自动大串联实测/政令技能巡检报告'):
         yield 2, ROOT / (name + '.md')
+    yield 2, ROOT / 'cron-watchdog-4060/cron-watchdog-aip v0.1.0 使用说明.md'
+    yield 2, ROOT / '第2行政年-工厂v0.5纯工程提速实测.md'
+    yield 2, ROOT / 'cron-watchdog-4060/business.md'
+    yield 2, ROOT / '第2行政年-对齐外挂实战生产disk-guard-aip报告.md'
+    for file in sorted((ROOT / 'disk-guard-4060').glob('disk-guard-aip *.md')):
+        yield 2, file
     for name in ('第一期五年计划-five-year-plan', '多租户Docker托管前哨架构方案', 'L2.5开源协议与边界定稿参考'):
         yield 3, ROOT / (name + '.md')
 
@@ -67,6 +82,8 @@ def catalog():
         if not body.strip() or '\ufffd' in body or '\0' in body:
             raise ValueError(f'原件内容异常：{path}')
         title = path.stem
+        if path == ROOT / 'cron-watchdog-4060/business.md':
+            title = 'cron-watchdog-aip v0.1.0 现场巡检报告'
         if title.endswith('-final'):
             title = body.splitlines()[0].lstrip('# ').strip() or title
             if path.parent.name.startswith('试纸') and path.parent.name not in title:
