@@ -23,7 +23,7 @@
 ## 注册自省包
 
 - 4060 的 `office-inspector.timer` 每 3 分钟检查一次 `/srv/office/workspaces/*/aip.yaml` 和 `/srv/office/workspaces/agi-factory-v2/*/aip.yaml`。如已在该工作区部署 debugkit 仓库，还会检查 `debugkit/aipboot/examples/<id>/aip.yaml`。同 ID 优先使用现役工作区。同步程序只读取本机目录，跳过隐藏目录和符号链接，不拉取远程分支。
-- [同步程序](sync.py)运行 `aipboot-v0.8 inspect`。每次按校验和核对新加坡 `/var/lib/office-v5/aip-inspects/compiled/`，只传输有差异的文件。导出失败、现役 ID 重复或缺少 `required` 中的应用时，保留上次发布的文件。当前 11 个应用均已登记，包括**版本发布前检查**（`release-gate-aip`）。下线必需应用时同步更新 `required`。新增应用无需登记，未配置[中文名称](web/reader.js)时显示 ID。
+- [同步程序](sync.py)运行 `aipboot-v0.8 inspect`。每次按校验和核对新加坡 `/var/lib/office-v5/aip-inspects/compiled/`，只传输有差异的文件。导出失败、现役 ID 重复或缺少 `required` 中的应用时，保留上次发布的文件。当前 12 个应用均已登记，包括**版本发布前检查**（`release-gate-aip`）和**备份包核验**（`backup-verify-aip`）。下线必需应用时同步更新 `required`。新增应用无需登记，未配置[中文名称](web/reader.js)时显示 ID。
 - 已导出的单个 `aip-inspect/v1` JSON 可直接放入新加坡 `/var/lib/office-v5/aip-inspects/`。用 ubuntu 账号写入临时文件，设置权限 0600，完成后在同一目录重命名为 `<id>.json`。每个 ID 只保留一份。直接注册的文件优先于同 ID 的自动同步文件。请勿手动写入 `compiled/`。
 - 阅读器打开时加载全部自省包，页面可见时每分钟检查更新。服务端校验清单、文档字节数、SHA-256 和技能引用。只有应用挂载记录、未提供标准自省包的应用仍显示在生产总站。
 

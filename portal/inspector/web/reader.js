@@ -12,6 +12,7 @@ const names = {
   'skill-auditor-aip': '技能算法审查官',
   'doc-hygiene-aip': '文档巡检',
   'release-gate-aip': '版本发布前检查',
+  'backup-verify-aip': '备份包核验',
   'novel-v39': '3.9 纯 AI 小说 AIP',
   'novel-aip': '连载小说工坊',
   'agent-maker': '智能体生成器',

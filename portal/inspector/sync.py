@@ -14,7 +14,7 @@ state = Path(__file__).resolve().parent / '.published'
 # This guards --delete-delay during a partial deployment. It is not an allowlist.
 required = {'zhengling-aip', 'l4-loop', 'aip-factory', 'novel-v39', 'novel-aip',
             'quota-guard-aip', 'skill-auditor-aip', 'doc-hygiene-aip',
-            'release-gate-aip', 'agent-maker', 'factory-v2'}
+            'release-gate-aip', 'backup-verify-aip', 'agent-maker', 'factory-v2'}
 
 
 def workspaces():

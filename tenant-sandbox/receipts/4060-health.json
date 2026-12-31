@@ -1,0 +1,50 @@
+{
+  "version": "0.7.0",
+  "host": "office-4060",
+  "started": "2026-12-31T17:34:22.707072+00:00",
+  "checks": {
+    "docker": {
+      "ok": true,
+      "server_version": "29.10.2",
+      "cgroup": "2"
+    },
+    "sdk": {
+      "ok": true,
+      "source": "/srv/office/workspaces/agi-factory/bin/aipboot-v0.8",
+      "destination": "/usr/local/bin/aipboot-v0.8",
+      "sha256": "d560b5a727e9c4455305dfac4ce88707c7fc4ecf7122b665eff893895465b3f5",
+      "readonly": true
+    },
+    "idle": {
+      "ok": true,
+      "containers": 0,
+      "output_volumes": 0
+    },
+    "ledgers": {
+      "ok": true,
+      "tenants": {
+        "tenant-a": {
+          "runs": 12,
+          "settled_us": 11082804,
+          "imported_runs": 4,
+          "imported_us": 3541869
+        },
+        "tenant-b": {
+          "runs": 10,
+          "settled_us": 6748343,
+          "imported_runs": 4,
+          "imported_us": 2072209
+        },
+        "tenant-c": {
+          "runs": 2,
+          "settled_us": 832936,
+          "imported_runs": 0,
+          "imported_us": 0
+        }
+      }
+    }
+  },
+  "finished": "2026-12-31T17:34:23.010058+00:00",
+  "result": "PASS",
+  "exit_code": 0
+}

@@ -1,5 +1,7 @@
 # 在 4060 上使用 tenant-sandbox v0.7.0
 
+部署、日常检查、故障处理和恢复步骤请参见[多租户托管底座运维与安全边界手册](OPS.md)。沙箱空闲时，在 4060 的 `/srv/office/tenant-sandbox` 目录下执行 `python3 -B health_check.py`。退出码为 0 表示检查通过。参见 [4060 自检回执](receipts/4060-health.json)。
+
 管理员可以使用 `tenant_ctl.py` 管理和迁移租户，使用 `tenant_reaper.py` 回收超时容器。租户使用工作台或 HTTP API 查看自己的 AIP 自省清单、运行自省和查询账单。服务只监听 `127.0.0.1`。参见 [v0.7.0 回收和迁移回执](receipts/4060-v07.json)和 [v0.6.0 租户管理回执](receipts/4060-v06.json)。
 
 ## 回收超时容器
