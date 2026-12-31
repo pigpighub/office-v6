@@ -1,22 +1,115 @@
 <!doctype html>
-<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>OfficeOS 开发站 v1.9</title>
-<link rel="stylesheet" href="style.css">
-<header><strong>OfficeOS</strong><nav aria-label="站点导航"><a href="https://www.cnalzsy.top/admin">管理站</a><a href="https://www.cnalzsy.top/production">生产站</a><a href="/" aria-current="page">开发站</a></nav><a href="https://github.com/pigpighub/office-v6">GitHub ↗</a></header>
-<main>
-<section><small>OfficeOS / Developers</small><h1>开发工具与文档</h1>
-<p>首次接入请从<a href="#doc-04">快速上手</a>开始。查看私有源码需要 GitHub 仓库读取权限。</p>
-<a class="button" href="#manual">阅读开发者手册 →</a></section>
-<h2>SDK 与框架</h2><div id="cards"></div>
-<section id="pipeline">
-<h2>AIP 流水线图谱</h2>
-<select aria-label="选择流水线"></select>
-<div class="canvas">正在加载图谱…</div>
-<p></p>
-</section>
-<script defer src="graph.js"></script>
-<h2 id="manual">开发者手册</h2><div class="reader"><aside aria-label="手册列表"></aside>
-<article>正在加载文档…</article>
-<nav id="toc" aria-label="本页目录" hidden></nav></div>
-</main>
-<script src="marked.umd.js"></script><script src="purify.min.js"></script><script src="site.js"></script></html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="script-src 'self'">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>OfficeOS 开发者中心</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%231664ff' fill-rule='evenodd' d='M16 0 30 8v16l-14 8L2 24V8zM16 8l-7 4v8l7 4 7-4v-8z'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+  <link rel="preload" href="docs.json" as="fetch" crossorigin>
+  <script defer src="marked.umd.js"></script>
+  <script defer src="purify.min.js"></script>
+  <script defer src="graph.js"></script>
+  <script defer src="site.js"></script>
+</head>
+<body>
+  <header>
+    <button id="menu" aria-label="打开文档目录" aria-controls="sidebar" aria-expanded="false" data-icon="menu"></button>
+    <a class="brand" href="#doc-00" aria-label="OfficeOS 开发者中心">
+      <svg width="34" height="36" viewBox="0 0 34 36" aria-hidden="true">
+        <path fill="#1664ff" d="M17 0 33 9 26 13 17 8 8 13 1 9Z"/>
+        <path fill="#104ad8" d="M1 9 8 13V23L17 28V36L1 27Z"/>
+        <path fill="#3386ff" d="M33 9V27L17 36V28L26 23V13Z"/>
+        <path fill="#69b3ff" d="m17 12 5.5 3v6L17 24l-5.5-3v-6Z"/>
+      </svg>
+      <b>OfficeOS</b><span>开发者中心</span>
+    </a>
+    <nav id="channels" aria-label="频道">
+      <a href="#doc-00" id="docs-link">文档中心</a>
+      <a href="#pipeline" id="graph-link">流水线图谱</a>
+    </nav>
+    <div id="search">
+      <span data-icon="search"></span>
+      <input type="search" id="query" placeholder="搜索文档" aria-label="搜索全部文档" autocomplete="off"
+             role="combobox" aria-autocomplete="list" aria-controls="results" aria-expanded="false">
+      <kbd>/</kbd>
+      <div id="results" role="listbox" aria-label="搜索结果" hidden></div>
+    </div>
+    <details id="stations">
+      <summary><span data-icon="grid"></span>三站导航<span data-icon="down"></span></summary>
+      <nav aria-label="三站导航">
+        <a href="https://www.cnalzsy.top/admin">管理站<span data-icon="external"></span></a>
+        <a href="https://www.cnalzsy.top/production">生产站<span data-icon="external"></span></a>
+        <a href="#doc-00" aria-current="page">开发站<span data-icon="check"></span></a>
+      </nav>
+    </details>
+    <a class="github" aria-label="GitHub 源码仓库" title="GitHub" href="https://github.com/pigpighub/office-v6" data-icon="github"></a>
+  </header>
+  <button id="shade" hidden aria-label="关闭文档目录"></button>
+  <aside id="sidebar" aria-label="文档目录">
+    <div class="sidebar-title"><span data-icon="book"></span>开发者手册
+      <button id="fold" title="全部收起" aria-label="全部收起" data-icon="fold"></button>
+      <button id="close" aria-label="关闭文档目录" data-icon="close"></button>
+    </div>
+    <nav id="tree" aria-label="手册章节"></nav>
+    <details id="repos">
+      <summary><span data-icon="github"></span>SDK 与框架源码<span data-icon="down"></span></summary>
+      <a href="https://github.com/pigpighub/office-contract">office-contract ↗</a>
+      <a href="https://github.com/pigpighub/debugkit">DebugKit ↗</a>
+      <a href="https://github.com/pigpighub/debugkit/tree/feat/aipboot/aipboot">AIP Boot ↗</a>
+      <a href="#doc-01-p3">office-v6-sdk 接入示例</a>
+      <a href="https://github.com/pigpighub/office-v6/tree/main/gateway">office-v6-proto ↗</a>
+      <a href="https://github.com/pigpighub/office-v6/tree/main/uikit">office-v6-uikit ↗</a>
+    </details>
+  </aside>
+  <main>
+    <div id="reader">
+      <nav id="crumbs" aria-label="面包屑导航"></nav>
+      <article>正在加载文档…</article>
+      <nav id="pager" aria-label="文档翻页"></nav>
+    </div>
+    <aside id="outline" hidden>
+      <h2><span data-icon="list"></span><span id="outline-label">本页大纲</span></h2>
+      <nav id="toc" aria-label="本页大纲"></nav>
+      <a id="source" target="_blank" rel="noopener"><span data-icon="file"></span>查看源文件<span data-icon="external"></span></a>
+      <button id="top" data-icon="up">返回顶部</button>
+    </aside>
+    <section id="pipeline" hidden>
+      <nav class="trail"><a href="#doc-00">开发站</a> / 流水线图谱</nav>
+      <h1>AIP 流水线图谱</h1>
+      <label>选择流水线<select aria-label="选择流水线"></select></label>
+      <div class="canvas">正在加载图谱…</div>
+      <p></p>
+      <a id="example-link"></a>
+    </section>
+  </main>
+  <template id="illustration">
+    <svg class="art" viewBox="0 0 260 138" fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="tile" x2="1" y2="1">
+          <stop stop-color="#76beff"/><stop offset=".58" stop-color="#287aff"/><stop offset="1" stop-color="#1451e7"/>
+        </linearGradient>
+        <g id="layer" stroke-linejoin="round">
+          <path d="m-54 0 54-28 54 28v7L0 35l-54-28z"/>
+          <path d="m-54 0 54 28L54 0M0 28v7"/>
+        </g>
+      </defs>
+      <g stroke="#e4efff">
+        <path d="m4 68 116 60m-94-73 145 75M42 40l174 90M70 28l175 91M97 15l153 79M142 13l109 56M39 113l175-91M11 100l171-89M73 128l174-90M112 134l145-75M157 135l98-51M5 78 138 9"/>
+      </g>
+      <path stroke="#88b5ff" stroke-dasharray="4 3" d="m20 59 47 24 60-31 56 29 58-30m-197 56 79-41 81 42m-75-35 76-39 21 11"/>
+      <g stroke="#70a8ff" fill="white" stroke-width="2">
+        <circle cx="20" cy="59" r="3"/><circle cx="241" cy="51" r="3"/><circle cx="44" cy="107" r="3"/><circle cx="204" cy="108" r="3"/>
+      </g>
+      <g transform="translate(130 0)">
+        <use href="#layer" y="88" fill="#edf5ff" stroke="#91bcff"/>
+        <use href="#layer" y="66" fill="#cee5ff" stroke="#67a4ff"/>
+        <use href="#layer" y="44" fill="#1658eb" stroke="#1664ff"/>
+        <path d="m-54 44 54-28 54 28L0 72z" fill="url(#tile)"/>
+        <path d="m-10 35-11 6 9 6m22 6 11-6-9-6M6 34-6 54" stroke="white" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+    </svg>
+  </template>
+</body>
+</html>
