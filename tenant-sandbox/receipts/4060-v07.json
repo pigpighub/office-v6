@@ -1,0 +1,918 @@
+{
+  "version": "0.7.0",
+  "host": "office-4060",
+  "base": "13c6f610b987d4421ccca457290dd66b0e0fba6d",
+  "started": "2026-12-31T17:17:56.622489+00:00",
+  "finished": "2026-12-31T17:18:49.486331+00:00",
+  "result": "PASS",
+  "docker_server": "29.10.2",
+  "files_sha256": {
+    "README.md": "e71c3a72a4ca4cc4a60a38d9b435116936b6f650c1480d06538717c64899a2c8",
+    "tenant_api.py": "d951bb9a0921c331b22652a96c3ec08218b1d92789b9c048dfc946eade55ba6b",
+    "doc-check.md": "a790e3688d2da36a5c9f62442a5e31fda54978fb83cb6e676416940d374beca9",
+    "tenant_backup.py": "50b04a625578bab29dba4e03dfd1a682cb3e989195c144d202b9048abdc4612f",
+    "tenant_reaper.py": "94a79d0c9dbab54b29f2771425f6519ed9c4637b974144a30758cfb4945e4049",
+    "tenant_ctl.py": "d98edb116124b33e930bb2c831d10ae7c4cf266517c58f880a9c87e192f8ee40",
+    "verify_lifecycle.py": "2f648308970cf04f24ff945f3a9eed98851a882e6f591c0fed85698587d3ca81",
+    "workbench.html": "b7420968d552f18aba7c110bf4f7835603712c12466a75e1159195dc61ff4bdd",
+    "Dockerfile": "64572b2b3f59efa44b2f9c6dc5e70331dd7f44b21a54ef52f1e60fe54ecac411",
+    "workbench.js": "6e72eac8b5ae8b348d34bd8bf13c5a34ae4b0636be8673a34b5a3b03edd20eaf"
+  },
+  "rollback": {
+    "directory": "/home/ubuntu/.local/state/office-tenant-sandbox/pre-v07.68InJh9l",
+    "files_sha256": {
+      "README.md": "98c7962598e3115a2efb2bee6563064826e81e294702073083157834eadb81d9",
+      "tenant_ctl.py": "332e0db9c27eb0afd969086a3bbe763875dc1e8492ab3291d7741a68bc95d0bc"
+    }
+  },
+  "cleanup": {
+    "time": "2026-12-31T17:18:49.486331+00:00",
+    "containers": [],
+    "volumes": [],
+    "processes": [],
+    "registered": [],
+    "test_paths": [],
+    "temporary_archives": []
+  },
+  "reaper": {
+    "host": "office-4060",
+    "version": "0.7.0",
+    "started": "2026-12-31T17:17:56.622489+00:00",
+    "docker_server": "29.10.2",
+    "initial_containers": {},
+    "initial_volumes": [],
+    "code_sha256": {
+      "tenant_reaper.py": "94a79d0c9dbab54b29f2771425f6519ed9c4637b974144a30758cfb4945e4049",
+      "tenant_ctl.py": "d98edb116124b33e930bb2c831d10ae7c4cf266517c58f880a9c87e192f8ee40",
+      "tenant_backup.py": "50b04a625578bab29dba4e03dfd1a682cb3e989195c144d202b9048abdc4612f"
+    },
+    "sleep_seconds": 120,
+    "labels": {
+      "683d8af3b7056788526dbd41743af1161c798867b1845642e493b88de8a55e93": {
+        "office.tenant-sandbox.lifetime-us": "1000000",
+        "org.opencontainers.image.version": "24.04"
+      },
+      "7566f26ed244365918eeef0b6cbc254d98e57e6276ff9859faf98389ba87af7b": {
+        "office.tenant-sandbox.lifetime-us": "90000000",
+        "office.tenant.sandbox": "1",
+        "org.opencontainers.image.version": "24.04"
+      },
+      "e910219ec39e2d43b9a4585afe48686377e5075e3fc87d91c84bb94eda87d231": {
+        "office.tenant-sandbox.lifetime-us": "2500000",
+        "office.tenant.sandbox": "1",
+        "org.opencontainers.image.version": "24.04"
+      }
+    },
+    "expired": "e910219ec39e2d43b9a4585afe48686377e5075e3fc87d91c84bb94eda87d231",
+    "unmarked": "683d8af3b7056788526dbd41743af1161c798867b1845642e493b88de8a55e93",
+    "unexpired": "7566f26ed244365918eeef0b6cbc254d98e57e6276ff9859faf98389ba87af7b",
+    "before": {
+      "e910219ec39e2d43b9a4585afe48686377e5075e3fc87d91c84bb94eda87d231": "/office-v07-d896a3b6-expired running 2026-12-31T17:17:57.379205286Z 0",
+      "7566f26ed244365918eeef0b6cbc254d98e57e6276ff9859faf98389ba87af7b": "/office-v07-d896a3b6-fresh running 2026-12-31T17:17:57.023276249Z 0",
+      "683d8af3b7056788526dbd41743af1161c798867b1845642e493b88de8a55e93": "/office-v07-d896a3b6-control running 2026-12-31T17:17:56.729551285Z 0"
+    },
+    "interval_seconds": 1,
+    "scans": [
+      {
+        "version": "0.7.0",
+        "time": "2026-12-31T17:17:57.684097+00:00",
+        "reaped": [],
+        "skipped": {
+          "e910219ec39e2d43b9a4585afe48686377e5075e3fc87d91c84bb94eda87d231": "within_limit",
+          "7566f26ed244365918eeef0b6cbc254d98e57e6276ff9859faf98389ba87af7b": "within_limit"
+        },
+        "errors": {}
+      },
+      {
+        "version": "0.7.0",
+        "time": "2026-12-31T17:17:58.727511+00:00",
+        "reaped": [],
+        "skipped": {
+          "e910219ec39e2d43b9a4585afe48686377e5075e3fc87d91c84bb94eda87d231": "within_limit",
+          "7566f26ed244365918eeef0b6cbc254d98e57e6276ff9859faf98389ba87af7b": "within_limit"
+        },
+        "errors": {}
+      },
+      {
+        "version": "0.7.0",
+        "time": "2026-12-31T17:17:59.769157+00:00",
+        "reaped": [],
+        "skipped": {
+          "e910219ec39e2d43b9a4585afe48686377e5075e3fc87d91c84bb94eda87d231": "within_limit",
+          "7566f26ed244365918eeef0b6cbc254d98e57e6276ff9859faf98389ba87af7b": "within_limit"
+        },
+        "errors": {}
+      },
+      {
+        "version": "0.7.0",
+        "time": "2026-12-31T17:18:00.817894+00:00",
+        "reaped": [
+          "e910219ec39e2d43b9a4585afe48686377e5075e3fc87d91c84bb94eda87d231"
+        ],
+        "skipped": {
+          "7566f26ed244365918eeef0b6cbc254d98e57e6276ff9859faf98389ba87af7b": "within_limit"
+        },
+        "errors": {}
+      }
+    ],
+    "periodic_process_exit": -15,
+    "after": {
+      "7566f26ed244365918eeef0b6cbc254d98e57e6276ff9859faf98389ba87af7b": "/office-v07-d896a3b6-fresh running 2026-12-31T17:17:57.023276249Z 0",
+      "683d8af3b7056788526dbd41743af1161c798867b1845642e493b88de8a55e93": "/office-v07-d896a3b6-control running 2026-12-31T17:17:56.729551285Z 0"
+    },
+    "other_containers_changed": 0,
+    "audit": [
+      {
+        "time": "2026-12-31T17:18:00.858927+00:00",
+        "version": "0.7.0",
+        "tenant": "office-v07-d896a3b6-expired",
+        "run_id": null,
+        "event": "reap_requested",
+        "quota": {
+          "cpu_millis": 500,
+          "memory_mib": 256,
+          "pids": 64,
+          "output_mib": 64,
+          "tmp_mib": 16,
+          "lifetime_seconds": 1800
+        },
+        "pid": 957099,
+        "container": "e910219ec39e2d43b9a4585afe48686377e5075e3fc87d91c84bb94eda87d231",
+        "started_at": "2026-12-31T17:17:57.379205286Z",
+        "status": "running",
+        "age_us": 3467668,
+        "lifetime_us": 2500000
+      },
+      {
+        "time": "2026-12-31T17:18:00.915824+00:00",
+        "version": "0.7.0",
+        "tenant": "office-v07-d896a3b6-expired",
+        "run_id": null,
+        "event": "reaped",
+        "quota": {
+          "cpu_millis": 500,
+          "memory_mib": 256,
+          "pids": 64,
+          "output_mib": 64,
+          "tmp_mib": 16,
+          "lifetime_seconds": 1800
+        },
+        "pid": 957099,
+        "container": "e910219ec39e2d43b9a4585afe48686377e5075e3fc87d91c84bb94eda87d231",
+        "started_at": "2026-12-31T17:17:57.379205286Z",
+        "status": "running",
+        "age_us": 3467668,
+        "lifetime_us": 2500000
+      }
+    ],
+    "final_containers": {},
+    "final_volumes": [],
+    "finished": "2026-12-31T17:18:01.204880+00:00"
+  },
+  "migration": {
+    "started": "2026-12-31T17:18:05.015796+00:00",
+    "initial": {
+      "time": "2026-12-31T17:18:05.015802+00:00",
+      "containers": [],
+      "volumes": [],
+      "registered": [],
+      "paths": [],
+      "legacy_ledgers": {
+        "tenant-a": "7332edeb6250a794104c230b8de7869a8021630413a0a89e18bfb9a8975a7e5d",
+        "tenant-b": "6574511d797179c9982363a8d1a07ff839682b14627501e5ddf48e33a8ddf6a7",
+        "tenant-c": "795db8da5a3ce7eb9e59adfc6182952b2b4c47834524cbecd553a7f1f4f6d9e0"
+      }
+    },
+    "checks": {
+      "export_while_active": {
+        "exit_code": 1,
+        "reason": "Use down before export"
+      },
+      "export_link": {
+        "exit_code": 1,
+        "reason": "Link or special file"
+      },
+      "same_name": {
+        "exit_code": 1,
+        "reason": "Expected a different source tenant"
+      },
+      "modified_ledger": {
+        "exit_code": 1,
+        "reason": "SHA-256 mismatch"
+      },
+      "symlink": {
+        "exit_code": 1,
+        "reason": "Invalid archive entry"
+      },
+      "new_uid_owner_token_volume": true,
+      "existing_tenant": {
+        "exit_code": 1,
+        "reason": "Tenant already exists"
+      },
+      "old_token": {
+        "exit_code": 3,
+        "reason": ""
+      }
+    },
+    "compiler_sha256": "d560b5a727e9c4455305dfac4ce88707c7fc4ecf7122b665eff893895465b3f5",
+    "aip_source": "/srv/office/workspaces/agi-factory-v2/factory-v2",
+    "created": {
+      "tenant": "tenant-e",
+      "uid": 41004,
+      "workspace": "office-aip-tenant-e"
+    },
+    "registered": {
+      "run_id": "47cf26dfca1cdae6de829ca35e722002",
+      "bill": {
+        "version": "0.7.0",
+        "tenant": "tenant-e",
+        "limits": {
+          "max_runs": 10,
+          "max_seconds": 600
+        },
+        "runs": 1,
+        "settled_us": 405619,
+        "imported_runs": 0,
+        "imported_us": 0,
+        "active_run": null,
+        "total_seconds": 0.405619,
+        "remaining_runs": 9,
+        "remaining_seconds": 599.594381
+      },
+      "manifest_sha256": "6a8b5b4cdc4de6b50562369ee535de1e5bdb8684a1e065b1fa9cc86e51dc070b",
+      "id": "factory-v2",
+      "inspect_sha256": "52ad7cc9851d953fb3548e1a5e9bfb7123c68eeadd6a4150cbca996c635d71cc"
+    },
+    "managed_timeout": {
+      "run": {
+        "tenant": "tenant-e",
+        "run_id": "cb64770ccd4edc3ca207f182c0f3d50d",
+        "container": "f77ff438a8ad3909bfa92f821511bad726f86646cfc77f7dccc3e6fd5a7809c7",
+        "uid": 41004,
+        "cgroup": {
+          "cpu.max": "50000 100000",
+          "memory.max": "268435456",
+          "pids.max": "64"
+        },
+        "lifetime_seconds": 3.594381,
+        "readonly": [
+          "/usr/local/bin/aipboot-v0.8",
+          "/app/aip"
+        ],
+        "network": "none",
+        "root_readonly": true,
+        "output_volume": "office-sandbox-tenant-e"
+      },
+      "scan": {
+        "version": "0.7.0",
+        "time": "2026-12-31T17:18:10.775276+00:00",
+        "reaped": [
+          "f77ff438a8ad3909bfa92f821511bad726f86646cfc77f7dccc3e6fd5a7809c7"
+        ],
+        "skipped": {},
+        "errors": {}
+      },
+      "bill": {
+        "version": "0.7.0",
+        "tenant": "tenant-e",
+        "limits": {
+          "max_runs": 10,
+          "max_seconds": 4
+        },
+        "runs": 2,
+        "settled_us": 4069647,
+        "imported_runs": 0,
+        "imported_us": 0,
+        "active_run": null,
+        "total_seconds": 4.069647,
+        "remaining_runs": 8,
+        "remaining_seconds": 0.0
+      }
+    },
+    "bill_before": {
+      "version": "0.7.0",
+      "tenant": "tenant-e",
+      "limits": {
+        "max_runs": 10,
+        "max_seconds": 600
+      },
+      "runs": 2,
+      "settled_us": 4069647,
+      "imported_runs": 0,
+      "imported_us": 0,
+      "active_run": null,
+      "total_seconds": 4.069647,
+      "remaining_runs": 8,
+      "remaining_seconds": 595.930353
+    },
+    "archive": {
+      "sha256": "beb68dddaee803cfa0004a4f889a70df7d3108c40a808701d8bb314f929573e0",
+      "bytes": 12234,
+      "entries": 23,
+      "mode": "0o600",
+      "credentials_absent": true,
+      "sha256_verified": true,
+      "checksums": {
+        "config.json": "07bd4957fb694e9ceb83bc4ca6e935d96de3402a7c4cc20105f8157f69d89d16",
+        "ledger.json": "8cf7655524ccb76a38bea2bc6856a23fc21bdcc7d858c6156371ac42a199d0ed",
+        "history.jsonl": "8a95d70b5a3243b0b3eee99fb9d0eabecb8ac9f50c13d7313ba52457bf2edba0",
+        "catalog.json": "994240b3ef5ae140c10c7cb9cbb50644823be0c533c2d5f3a4d13faf7da18582",
+        "workspace/assemble.py": "06bd1a3ee48f6e6394ae17bb7c14c82e76648566fe92871cab7e2e1072aa4cf7",
+        "workspace/canary-envdiff.md": "5bcac282d70c85afdf67ec77a0bea6f5479a2ca0c0d1159aacb40025daf623d4",
+        "workspace/AGENTS.md": "5d103f421773a518f049050b813235453290f6def34fbb9d0074120723d52643",
+        "workspace/stations": null,
+        "workspace/stations/foreman": null,
+        "workspace/stations/foreman/AGENTS.md": "0aaeeec4faaa80e93cb802957a59d81d7948af0dc288bba9df434d5374b28381",
+        "workspace/stations/worker": null,
+        "workspace/stations/worker/AGENTS.md": "74f730a18fddb2d65a66dc1964942e19ef896297fece2caf65232d7202a2327d",
+        "workspace/stations/qa": null,
+        "workspace/stations/qa/AGENTS.md": "fcad7c25245c4e35b045ed52dc7d4c0618fe9fe1f9c56eb7600387bd2f72b581",
+        "workspace/stations/check": null,
+        "workspace/stations/check/AGENTS.md": "368da052789c9a6c6661903e0ada406ae8d1e03032cc596434f8d40be077891a",
+        "workspace/workflows": null,
+        "workspace/workflows/parallel-build.yaml": "4ef48dfcc6fafcd400744dd40d42e2680fae40e6e2e2f478f0c90e69c11af2ab",
+        "workspace/run.sh": "9f9666da8eec1bcb916f3c73734341e7e286791a23e6a28ebd3b420927665c16",
+        "workspace/.gitattributes": "9122cc20403dd5754e13a0840cd0759a639d2cb2f7c3756a210c13cb24b95065",
+        "workspace/canary-metricbox.md": "66e96e8b6f19afbbd43b29b96d743aae34471dbea2fa97b7758f2cea72847fc7",
+        "workspace/run_station_v02.sh": "430c19b8c16e755d6d5f8155fc780421789bf9c66fcd9acbe1bc38708dd0fe14",
+        "workspace/aip.yaml": "2a8e0268e752c2b5c994d34993df0e02c42fb7d35cf171d93d6b4733f0a3f384"
+      }
+    },
+    "between_delete_restore": {
+      "time": "2026-12-31T17:18:11.314146+00:00",
+      "containers": [],
+      "volumes": [],
+      "registered": [],
+      "paths": [],
+      "legacy_ledgers": {
+        "tenant-a": "7332edeb6250a794104c230b8de7869a8021630413a0a89e18bfb9a8975a7e5d",
+        "tenant-b": "6574511d797179c9982363a8d1a07ff839682b14627501e5ddf48e33a8ddf6a7",
+        "tenant-c": "795db8da5a3ce7eb9e59adfc6182952b2b4c47834524cbecd553a7f1f4f6d9e0"
+      }
+    },
+    "restored": {
+      "tenant": "tenant-e-restored",
+      "uid": 41005,
+      "workspace": "office-aip-tenant-e-restored"
+    },
+    "bill_after_restore": {
+      "version": "0.7.0",
+      "tenant": "tenant-e-restored",
+      "limits": {
+        "max_runs": 10,
+        "max_seconds": 600
+      },
+      "runs": 2,
+      "settled_us": 4069647,
+      "imported_runs": 0,
+      "imported_us": 0,
+      "active_run": null,
+      "total_seconds": 4.069647,
+      "remaining_runs": 8,
+      "remaining_seconds": 595.930353
+    },
+    "comparison": {
+      "ledger_equal_except_tenant": true,
+      "history_bytes_equal": true,
+      "history_events": 11,
+      "history_sha256": "8a95d70b5a3243b0b3eee99fb9d0eabecb8ac9f50c13d7313ba52457bf2edba0",
+      "workspace_before_sha256": "866760a47289c4086e842165b4ec68ac05f7302987445ea2a1da64adb042b35a",
+      "workspace_after_sha256": "866760a47289c4086e842165b4ec68ac05f7302987445ea2a1da64adb042b35a",
+      "catalog_equal": true,
+      "reexport_history_equal": true
+    },
+    "inspected": {
+      "run_id": "73f059748474966a1a86b8c22d4a32ea",
+      "manifest_sha256": "6a8b5b4cdc4de6b50562369ee535de1e5bdb8684a1e065b1fa9cc86e51dc070b",
+      "inspect_sha256": "52ad7cc9851d953fb3548e1a5e9bfb7123c68eeadd6a4150cbca996c635d71cc",
+      "full_inspect_equal": true,
+      "bill": {
+        "version": "0.7.0",
+        "tenant": "tenant-e-restored",
+        "limits": {
+          "max_runs": 10,
+          "max_seconds": 600
+        },
+        "runs": 3,
+        "settled_us": 4483453,
+        "imported_runs": 0,
+        "imported_us": 0,
+        "active_run": null,
+        "total_seconds": 4.483453,
+        "remaining_runs": 7,
+        "remaining_seconds": 595.516547
+      }
+    },
+    "events": [
+      {
+        "time": "2026-12-31T17:18:05.778046+00:00",
+        "version": "0.7.0",
+        "tenant": "tenant-e",
+        "run_id": "47cf26dfca1cdae6de829ca35e722002",
+        "event": "started",
+        "quota": {
+          "cpu_millis": 500,
+          "memory_mib": 256,
+          "pids": 64,
+          "output_mib": 64,
+          "tmp_mib": 16,
+          "lifetime_seconds": 1800
+        },
+        "pid": 958408,
+        "container": "5a92e19cad2418be60d8c041f4ff7c69d96d9a70ba6fc3d2e2b53061c53be2e3",
+        "container_pid": 958631,
+        "input_source": "office-aip-tenant-e",
+        "revision": "2b0577af83a53afa08a1dc44d37ca988",
+        "uid": 41004,
+        "image": "sha256:8a9dd156c8dad8835d472b8c4f23521bd2ec0cf18213f57e6a78c2b1b7c55c6a",
+        "cgroup": {
+          "cpu.max": "50000 100000",
+          "memory.max": "268435456",
+          "pids.max": "64"
+        },
+        "lifetime_seconds": 600.0,
+        "limits": {
+          "max_runs": 10,
+          "max_seconds": 600
+        }
+      },
+      {
+        "time": "2026-12-31T17:18:05.892875+00:00",
+        "version": "0.7.0",
+        "tenant": "tenant-e",
+        "run_id": "47cf26dfca1cdae6de829ca35e722002",
+        "event": "inspect",
+        "quota": {
+          "cpu_millis": 500,
+          "memory_mib": 256,
+          "pids": 64,
+          "output_mib": 64,
+          "tmp_mib": 16,
+          "lifetime_seconds": 1800
+        },
+        "pid": 958408,
+        "manifest_sha256": "6a8b5b4cdc4de6b50562369ee535de1e5bdb8684a1e065b1fa9cc86e51dc070b",
+        "exec_started": "2026-12-31T17:18:05.846202+00:00",
+        "exec_finished": "2026-12-31T17:18:05.892690+00:00"
+      },
+      {
+        "time": "2026-12-31T17:18:05.999142+00:00",
+        "version": "0.7.0",
+        "tenant": "tenant-e",
+        "run_id": "47cf26dfca1cdae6de829ca35e722002",
+        "event": "settled",
+        "quota": {
+          "cpu_millis": 500,
+          "memory_mib": 256,
+          "pids": 64,
+          "output_mib": 64,
+          "tmp_mib": 16,
+          "lifetime_seconds": 1800
+        },
+        "pid": 958408,
+        "duration_us": 405619,
+        "started_at": "2026-12-31T17:18:05.537147919Z",
+        "finished_at": "2026-12-31T17:18:05.942766532Z"
+      },
+      {
+        "time": "2026-12-31T17:18:06.066387+00:00",
+        "version": "0.7.0",
+        "tenant": "tenant-e",
+        "run_id": "47cf26dfca1cdae6de829ca35e722002",
+        "event": "destroyed",
+        "quota": {
+          "cpu_millis": 500,
+          "memory_mib": 256,
+          "pids": 64,
+          "output_mib": 64,
+          "tmp_mib": 16,
+          "lifetime_seconds": 1800
+        },
+        "pid": 958408
+      },
+      {
+        "time": "2026-12-31T17:18:06.104460+00:00",
+        "version": "0.7.0",
+        "tenant": "tenant-e",
+        "run_id": null,
+        "event": "limit",
+        "quota": {
+          "cpu_millis": 500,
+          "memory_mib": 256,
+          "pids": 64,
+          "output_mib": 64,
+          "tmp_mib": 16,
+          "lifetime_seconds": 1800
+        },
+        "pid": 959021,
+        "limits": {
+          "max_runs": 10,
+          "max_seconds": 4
+        }
+      },
+      {
+        "time": "2026-12-31T17:18:06.747818+00:00",
+        "version": "0.7.0",
+        "tenant": "tenant-e",
+        "run_id": "cb64770ccd4edc3ca207f182c0f3d50d",
+        "event": "started",
+        "quota": {
+          "cpu_millis": 500,
+          "memory_mib": 256,
+          "pids": 64,
+          "output_mib": 64,
+          "tmp_mib": 16,
+          "lifetime_seconds": 1800
+        },
+        "pid": 959022,
+        "container": "f77ff438a8ad3909bfa92f821511bad726f86646cfc77f7dccc3e6fd5a7809c7",
+        "container_pid": 959204,
+        "input_source": "office-aip-tenant-e",
+        "revision": "2b0577af83a53afa08a1dc44d37ca988",
+        "uid": 41004,
+        "image": "sha256:8a9dd156c8dad8835d472b8c4f23521bd2ec0cf18213f57e6a78c2b1b7c55c6a",
+        "cgroup": {
+          "cpu.max": "50000 100000",
+          "memory.max": "268435456",
+          "pids.max": "64"
+        },
+        "lifetime_seconds": 3.594381,
+        "limits": {
+          "max_runs": 10,
+          "max_seconds": 4
+        }
+      },
+      {
+        "time": "2026-12-31T17:18:10.814192+00:00",
+        "version": "0.7.0",
+        "tenant": "tenant-e",
+        "run_id": "cb64770ccd4edc3ca207f182c0f3d50d",
+        "event": "reap_requested",
+        "quota": {
+          "cpu_millis": 500,
+          "memory_mib": 256,
+          "pids": 64,
+          "output_mib": 64,
+          "tmp_mib": 16,
+          "lifetime_seconds": 1800
+        },
+        "pid": 959492,
+        "container": "f77ff438a8ad3909bfa92f821511bad726f86646cfc77f7dccc3e6fd5a7809c7",
+        "started_at": "2026-12-31T17:18:06.474510839Z",
+        "status": "exited",
+        "age_us": 4326031,
+        "lifetime_us": 3594381
+      },
+      {
+        "time": "2026-12-31T17:18:10.872878+00:00",
+        "version": "0.7.0",
+        "tenant": "tenant-e",
+        "run_id": "cb64770ccd4edc3ca207f182c0f3d50d",
+        "event": "settled",
+        "quota": {
+          "cpu_millis": 500,
+          "memory_mib": 256,
+          "pids": 64,
+          "output_mib": 64,
+          "tmp_mib": 16,
+          "lifetime_seconds": 1800
+        },
+        "pid": 959492,
+        "duration_us": 3664028,
+        "started_at": "2026-12-31T17:18:06.474510839Z",
+        "finished_at": "2026-12-31T17:18:10.138538059Z"
+      },
+      {
+        "time": "2026-12-31T17:18:10.940855+00:00",
+        "version": "0.7.0",
+        "tenant": "tenant-e",
+        "run_id": "cb64770ccd4edc3ca207f182c0f3d50d",
+        "event": "destroyed",
+        "quota": {
+          "cpu_millis": 500,
+          "memory_mib": 256,
+          "pids": 64,
+          "output_mib": 64,
+          "tmp_mib": 16,
+          "lifetime_seconds": 1800
+        },
+        "pid": 959492
+      },
+      {
+        "time": "2026-12-31T17:18:10.940962+00:00",
+        "version": "0.7.0",
+        "tenant": "tenant-e",
+        "run_id": "cb64770ccd4edc3ca207f182c0f3d50d",
+        "event": "reaped",
+        "quota": {
+          "cpu_millis": 500,
+          "memory_mib": 256,
+          "pids": 64,
+          "output_mib": 64,
+          "tmp_mib": 16,
+          "lifetime_seconds": 1800
+        },
+        "pid": 959492,
+        "container": "f77ff438a8ad3909bfa92f821511bad726f86646cfc77f7dccc3e6fd5a7809c7",
+        "started_at": "2026-12-31T17:18:06.474510839Z",
+        "status": "exited",
+        "age_us": 4326031,
+        "lifetime_us": 3594381
+      },
+      {
+        "time": "2026-12-31T17:18:11.045612+00:00",
+        "version": "0.7.0",
+        "tenant": "tenant-e",
+        "run_id": null,
+        "event": "limit",
+        "quota": {
+          "cpu_millis": 500,
+          "memory_mib": 256,
+          "pids": 64,
+          "output_mib": 64,
+          "tmp_mib": 16,
+          "lifetime_seconds": 1800
+        },
+        "pid": 959670,
+        "limits": {
+          "max_runs": 10,
+          "max_seconds": 600
+        }
+      },
+      {
+        "time": "2026-12-31T17:18:12.374468+00:00",
+        "version": "0.7.0",
+        "tenant": "tenant-e-restored",
+        "run_id": "73f059748474966a1a86b8c22d4a32ea",
+        "event": "started",
+        "quota": {
+          "cpu_millis": 500,
+          "memory_mib": 256,
+          "pids": 64,
+          "output_mib": 64,
+          "tmp_mib": 16,
+          "lifetime_seconds": 1800
+        },
+        "pid": 959972,
+        "container": "55ceb53b73f2d7fb224dfbddbf2699be283a05ff8d1d0047a377ea13a7035c51",
+        "container_pid": 960159,
+        "input_source": "office-aip-tenant-e-restored",
+        "revision": "2b0577af83a53afa08a1dc44d37ca988",
+        "uid": 41005,
+        "image": "sha256:8a9dd156c8dad8835d472b8c4f23521bd2ec0cf18213f57e6a78c2b1b7c55c6a",
+        "cgroup": {
+          "cpu.max": "50000 100000",
+          "memory.max": "268435456",
+          "pids.max": "64"
+        },
+        "lifetime_seconds": 595.930353,
+        "limits": {
+          "max_runs": 10,
+          "max_seconds": 600
+        }
+      },
+      {
+        "time": "2026-12-31T17:18:12.487321+00:00",
+        "version": "0.7.0",
+        "tenant": "tenant-e-restored",
+        "run_id": "73f059748474966a1a86b8c22d4a32ea",
+        "event": "inspect",
+        "quota": {
+          "cpu_millis": 500,
+          "memory_mib": 256,
+          "pids": 64,
+          "output_mib": 64,
+          "tmp_mib": 16,
+          "lifetime_seconds": 1800
+        },
+        "pid": 959972,
+        "manifest_sha256": "6a8b5b4cdc4de6b50562369ee535de1e5bdb8684a1e065b1fa9cc86e51dc070b",
+        "exec_started": "2026-12-31T17:18:12.439858+00:00",
+        "exec_finished": "2026-12-31T17:18:12.487134+00:00"
+      },
+      {
+        "time": "2026-12-31T17:18:12.607777+00:00",
+        "version": "0.7.0",
+        "tenant": "tenant-e-restored",
+        "run_id": "73f059748474966a1a86b8c22d4a32ea",
+        "event": "settled",
+        "quota": {
+          "cpu_millis": 500,
+          "memory_mib": 256,
+          "pids": 64,
+          "output_mib": 64,
+          "tmp_mib": 16,
+          "lifetime_seconds": 1800
+        },
+        "pid": 959972,
+        "duration_us": 413806,
+        "started_at": "2026-12-31T17:18:12.136216089Z",
+        "finished_at": "2026-12-31T17:18:12.550022564Z"
+      },
+      {
+        "time": "2026-12-31T17:18:12.671338+00:00",
+        "version": "0.7.0",
+        "tenant": "tenant-e-restored",
+        "run_id": "73f059748474966a1a86b8c22d4a32ea",
+        "event": "destroyed",
+        "quota": {
+          "cpu_millis": 500,
+          "memory_mib": 256,
+          "pids": 64,
+          "output_mib": 64,
+          "tmp_mib": 16,
+          "lifetime_seconds": 1800
+        },
+        "pid": 959972
+      }
+    ],
+    "cleanup": {
+      "time": "2026-12-31T17:18:12.815154+00:00",
+      "containers": [],
+      "volumes": [],
+      "registered": [],
+      "paths": [],
+      "legacy_ledgers": {
+        "tenant-a": "7332edeb6250a794104c230b8de7869a8021630413a0a89e18bfb9a8975a7e5d",
+        "tenant-b": "6574511d797179c9982363a8d1a07ff839682b14627501e5ddf48e33a8ddf6a7",
+        "tenant-c": "795db8da5a3ce7eb9e59adfc6182952b2b4c47834524cbecd553a7f1f4f6d9e0"
+      },
+      "registry_unchanged": true,
+      "temporary_archives_removed": true,
+      "existing_log_prefix_unchanged": true
+    },
+    "finished": "2026-12-31T17:18:12.841985+00:00"
+  },
+  "online_checks": {
+    "before": {
+      "started": "2026-12-31T17:12:05.366096+00:00",
+      "finished": "2026-12-31T17:12:12.568038+00:00",
+      "sha256": {
+        "sites": "501f1b7f52c48dd9307b6402bda47e9038939ddc76fcd7c955a3200bc0ac3dee",
+        "mcp": "90d003acdc8e14d5742ddeed9071238f4897c60bb00c382ebbcca98c3a25b435",
+        "deployment": "322de2288b98151aabad4f4b4a27c72176eed524ea5b3c12fb116a50ea70135f"
+      }
+    },
+    "after": {
+      "started": "2026-12-31T17:18:15.300691+00:00",
+      "finished": "2026-12-31T17:18:22.324317+00:00",
+      "sha256": {
+        "sites": "501f1b7f52c48dd9307b6402bda47e9038939ddc76fcd7c955a3200bc0ac3dee",
+        "mcp": "90d003acdc8e14d5742ddeed9071238f4897c60bb00c382ebbcca98c3a25b435",
+        "deployment": "322de2288b98151aabad4f4b4a27c72176eed524ea5b3c12fb116a50ea70135f"
+      }
+    },
+    "unchanged": true,
+    "sites": {
+      "dev.cnalzsy.top/": {
+        "http": 200,
+        "redirect": null,
+        "sha256": "b45ecb0cef6b4b62269e466490a94b814888373425f32088834151359650276b"
+      },
+      "dev.cnalzsy.top/inspects.json": {
+        "http": 200,
+        "redirect": null,
+        "sha256": "b79ea40eff6a6dfc0cdb9e85c43c6054d40520f50306644b4c1c6c8795dc4600"
+      },
+      "www.cnalzsy.top/admin": {
+        "http": 200,
+        "redirect": null,
+        "sha256": "e42ab65fb7e533b6233e95e25ff91a5845998cf0eb009a2f75da5656d9b98272"
+      },
+      "www.cnalzsy.top/api/v1/production/inspects": {
+        "http": 401,
+        "redirect": null,
+        "sha256": "88d6dfd5860fe64e62e14bba108bd99eb8946ce3a9803ce51c3ce90dd25498fc"
+      },
+      "www.cnalzsy.top/production": {
+        "http": 302,
+        "redirect": "/",
+        "sha256": "5bdd19de1ad3c04f1a88334882b16565cef8ac274902e671a72ebebdb35c697c"
+      },
+      "www.cnalzsy.top/production/inspector/": {
+        "http": 302,
+        "redirect": "/",
+        "sha256": "5bdd19de1ad3c04f1a88334882b16565cef8ac274902e671a72ebebdb35c697c"
+      }
+    },
+    "mcp": {
+      "mcp.cnalzsy.top/admin/mcp": {
+        "http": 401,
+        "challenge": "Bearer realm=\"office-mcp\", resource_metadata=\"https://mcp.cnalzsy.top/.well-known/oauth-protected-resource/admin/mcp\"",
+        "metadata_sha256": "7e6341e7732f5eef23b535bb415b33f14b4c14b8b344f4466373bcb9d794bb07",
+        "metadata_http": 200
+      },
+      "mcp.cnalzsy.top/aistudio/mcp": {
+        "http": 401,
+        "challenge": "Bearer realm=\"office-mcp\", resource_metadata=\"https://mcp.cnalzsy.top/.well-known/oauth-protected-resource/aistudio/mcp\"",
+        "metadata_sha256": "8c956ade95fb1d406ae309905d8e0c03ceaebc84dfd812459ec4d8de495088bc",
+        "metadata_http": 200
+      },
+      "mcp.cnalzsy.top/flow/mcp": {
+        "http": 401,
+        "challenge": "Bearer realm=\"office-mcp\", resource_metadata=\"https://mcp.cnalzsy.top/.well-known/oauth-protected-resource/flow/mcp\"",
+        "metadata_sha256": "f3e8ee58caf6a731ff6f03006b94d83daa7a5d9446bd349dd05cf45550e7ef7d",
+        "metadata_http": 200
+      },
+      "mcp.cnalzsy.top/hub/mcp": {
+        "http": 401,
+        "challenge": "Bearer realm=\"office-mcp\", resource_metadata=\"https://mcp.cnalzsy.top/.well-known/oauth-protected-resource/hub/mcp\"",
+        "metadata_sha256": "d791b6fe24f142fc950c74ec5da46b9f1c8786c909e0a88e325a46a8e8d4845d",
+        "metadata_http": 200
+      },
+      "mcp.cnalzsy.top/knowledge/mcp": {
+        "http": 401,
+        "challenge": "Bearer realm=\"office-mcp\", resource_metadata=\"https://mcp.cnalzsy.top/.well-known/oauth-protected-resource/knowledge/mcp\"",
+        "metadata_sha256": "e62ce16f4fed38db933b198fb8a8ce69ea5fbb81c526945cb5903e83ae50c69c",
+        "metadata_http": 200
+      },
+      "mcp.cnalzsy.top/modelscope/mcp": {
+        "http": 401,
+        "challenge": "Bearer realm=\"office-mcp\", resource_metadata=\"https://mcp.cnalzsy.top/.well-known/oauth-protected-resource/modelscope/mcp\"",
+        "metadata_sha256": "f5e825f74514998dd4d6d720bb2f126ca8e76dd550aa3ac8ca4d06080356e016",
+        "metadata_http": 200
+      },
+      "mcp.cnalzsy.top/notebook/mcp": {
+        "http": 401,
+        "challenge": "Bearer realm=\"office-mcp\", resource_metadata=\"https://mcp.cnalzsy.top/.well-known/oauth-protected-resource/notebook/mcp\"",
+        "metadata_sha256": "9ae8e8829ee39ac5b61593e49a6156e1fe0c5b9ba76b1073ee3a2212935fb409",
+        "metadata_http": 200
+      },
+      "www.cnalzsy.top/admin/mcp": {
+        "http": 401,
+        "challenge": "Bearer realm=\"office-os\", resource_metadata=\"https://www.cnalzsy.top/.well-known/oauth-protected-resource/admin/mcp\"",
+        "metadata_sha256": "97106b1e73c9e613c13b615aed10f58b6b18289501231df1a214cd65b930bce5",
+        "metadata_http": 200
+      }
+    },
+    "deployment": {
+      "office_server": "14b4e18e8572d0a521fd1d3298694f62e142681bca9d30d832f8967bea8bf4fc",
+      "mcp_caddyfile": "fe7132f2ed49096a877462d4b6e05ec0a598cf6d7a5bc0b861c164f2268a1b5f",
+      "site_tree": "137e05da31ea009fcf25c52648aa4e49e11e63970d9290172e9848adc6b12767",
+      "dev_tree": "e0030e80fb6e52acd98005b9ed357237f962f9f3221e7b080bb303c5518df008",
+      "services": {
+        "office-v5": [
+          "1708450",
+          "1797989430132",
+          "14b4e18e8572d0a521fd1d3298694f62e142681bca9d30d832f8967bea8bf4fc",
+          "a82af96065e8b3ff0145cd78be0018a75c814aab288a5e6783247ecc853f9e4d"
+        ],
+        "office-v5-mcp": [
+          "911279",
+          "1244667882111",
+          "6da742da7bb1a73f89c01a1e098aaa5df3ba0f4dab4cbf229b614ea5d4030a3c",
+          "dba8eb07aa193daa644c1b5c1789e3e41cbc9bc5ac7ed6bb975b1ad2d41e543f"
+        ],
+        "mcp-host": [
+          "1624679",
+          "1770507860119",
+          "44f78e8853582442a2580bba384647adba536602913384f026b72219a7a03de1",
+          "c80df57c3c9b175bc3b61b2ef487a2ca454c10304a7c02c1cb5b64d4579ff1ea"
+        ],
+        "office-hub": [
+          "1628357",
+          "1771131452149",
+          "192d334575f39e2626391a4abf3ec9abc4d285629752e8b271840c128e85506c",
+          "c673cc3f922d5738a3109aac9e3966e30012fa7fd90757c1355c07fd21d3a37d"
+        ],
+        "mcp-stage1-provider@aistudio": [
+          "1592742",
+          "1760151418156",
+          "77832184a9edb53ff4ad1610b22239791a593307586fce3594daaf748f74ad66",
+          "f9cbe80c3421a070a8bfe89e51330d181b7a9641b1fab943746ce8d593087fd8"
+        ],
+        "mcp-stage1-provider@flow": [
+          "1624587",
+          "1770505769282",
+          "c883d9c27228339580994a1d0ea960645368c7d1b960a712bd0c655860c2d0d7",
+          "f9cbe80c3421a070a8bfe89e51330d181b7a9641b1fab943746ce8d593087fd8"
+        ],
+        "mcp-stage1-provider@knowledge": [
+          "988471",
+          "1304799992838",
+          "77832184a9edb53ff4ad1610b22239791a593307586fce3594daaf748f74ad66",
+          "f9cbe80c3421a070a8bfe89e51330d181b7a9641b1fab943746ce8d593087fd8"
+        ],
+        "mcp-stage1-provider@modelscope": [
+          "1592771",
+          "1760153699276",
+          "77832184a9edb53ff4ad1610b22239791a593307586fce3594daaf748f74ad66",
+          "f9cbe80c3421a070a8bfe89e51330d181b7a9641b1fab943746ce8d593087fd8"
+        ],
+        "mcp-stage1-provider@notebooklm": [
+          "988473",
+          "1304800000147",
+          "77832184a9edb53ff4ad1610b22239791a593307586fce3594daaf748f74ad66",
+          "f9cbe80c3421a070a8bfe89e51330d181b7a9641b1fab943746ce8d593087fd8"
+        ]
+      }
+    },
+    "service_fields": [
+      "MainPID",
+      "ExecMainStartTimestampMonotonic",
+      "executable_sha256",
+      "unit_file_sha256"
+    ],
+    "method": "HTTPS GET without credentials or redirect following. Directory hashes cover sorted relative paths and SHA-256 checksums of regular files under /srv/office-sites/v5.7.2/officeos and its dev directory. Each group uses SHA-256 of Python json.dumps(group, sort_keys=True)."
+  }
+}

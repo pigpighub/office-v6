@@ -1,6 +1,44 @@
-# 在 4060 上使用 tenant-sandbox v0.6.0
+# 在 4060 上使用 tenant-sandbox v0.7.0
 
-管理员可以通过 `tenant_ctl.py` 创建租户、注册 AIP、轮换令牌和吊销租户。租户使用工作台或 HTTP API 查看自己的 AIP 自省清单、运行自省和查询账单。服务只监听 `127.0.0.1`。参见 [4060 实测回执](receipts/4060-v06.json)。
+管理员可以使用 `tenant_ctl.py` 管理和迁移租户，使用 `tenant_reaper.py` 回收超时容器。租户使用工作台或 HTTP API 查看自己的 AIP 自省清单、运行自省和查询账单。服务只监听 `127.0.0.1`。参见 [v0.7.0 回收和迁移回执](receipts/4060-v07.json)和 [v0.6.0 租户管理回执](receipts/4060-v06.json)。
+
+## 回收超时容器
+
+在 4060 上使用与控制程序相同的账号执行以下命令。默认扫描一次。指定 `--interval 60` 时，程序在前台运行，每次扫描结束后等待 60 秒再扫描。按 Ctrl+C 退出。默认未启用定时任务。
+
+```sh
+cd /srv/office/tenant-sandbox
+python3 -B tenant_reaper.py
+python3 -B tenant_reaper.py --interval 60
+```
+
+回收器只处理带有 `office.tenant.sandbox=1` 标签的容器。从 Docker 的 `StartedAt` 开始计算，超过 `office.tenant-sandbox.lifetime-us` 指定的微秒数后，回收仍在运行或已退出的容器。未设置时限标签时，默认值为 1,800 秒。时限必须大于 0 且不超过 1,800 秒。旧版本启动的无此沙箱标签的容器仍需使用 `down` 清理。
+
+回收前再次核对完整容器 ID、启动时间、名称和标签。对于带运行 ID 的容器，回收器还会核对账本和输出卷，按 `down` 的方式结算并删除本次运行资源。租户锁被占用时跳过本次回收。对于只有沙箱标签、没有运行 ID 的超时容器，仅强制删除该容器，保留卷。请勿给其他容器添加此标签。
+
+命令返回 `reaped`、`skipped` 和 `errors`。单次扫描出现错误时，退出码为 1。可在 `~/.local/state/office-tenant-sandbox/quota.jsonl` 中按容器 ID 查询 `reap_requested`、`reaped` 和 `reap_failed` 事件。
+
+## 导出租户并恢复到新租户
+
+使用管理员账号执行以下命令。示例将已注册 AIP 的 `tenant-e` 恢复为 `tenant-e-restored`。导出和恢复均保留原租户。如有未结算的运行，请先执行 `down`。
+
+```sh
+cd /srv/office/tenant-sandbox
+python3 -B tenant_ctl.py tenant-export tenant-e --out "$HOME/tenant-e.tar.gz"
+sha256sum "$HOME/tenant-e.tar.gz"
+python3 -B tenant_ctl.py tenant-restore "$HOME/tenant-e.tar.gz" --as tenant-e-restored
+python3 -B tenant_ctl.py bill tenant-e-restored
+python3 -B tenant_ctl.py catalog tenant-e-restored
+python3 -B tenant_ctl.py run-inspect tenant-e-restored
+```
+
+1. 导出时，指定沙箱状态目录以外的新文件。命令返回整包的 `sha256`。传输完成后，将 `sha256sum` 的结果与导出时的值进行比较。请仅恢复来源可信且校验一致的备份。
+2. 恢复时，指定未使用的新租户 ID。程序校验包内的 `sha256.json` 和文件列表，重新分配 UID，创建独立的 `office-aip-{id}` 工作卷并签发新令牌。请妥善保存返回的 `token`。恢复操作不启动容器、不计费。
+3. 使用 `bill` 检查配额、累计次数和已结算微秒数。使用 `catalog` 查看已注册的清单。执行 `run-inspect` 会启动容器并增加一次用量，请在核对历史账单后执行。
+
+备份包含 `config.json`、`ledger.json` 和本租户的 `history.jsonl`。已注册 AIP 时，还包含 `catalog.json` 和 `workspace/` 下当前版本的全部目录和文件。历史事件保留原租户名和运行 ID，恢复后保存在新租户目录的 `history.jsonl` 中。新事件继续写入宿主机的 `quota.jsonl`，再次导出时合并。备份中不含令牌、令牌摘要、工作卷归属标识或临时输出卷。
+
+仅支持管理员创建且未吊销的租户。压缩包及解压后的 tar 文件均不得超过 64 MiB。AIP 大小、文件数和目录层级限制与注册时相同。拒绝包含符号链接、硬链接、特殊文件、重复路径、绝对成员路径或 `..` 分量的归档。导出和恢复均不会覆盖已有文件或租户。
 
 ## 创建租户并注册 AIP
 
@@ -154,7 +192,7 @@ python3 tenant_ctl.py down tenant-a
 
 如需在一次命令中完成启动、自省、结算和清理，可直接执行 `python3 tenant_ctl.py run-inspect tenant-a`。
 
-将 `tenant-a` 替换为 `tenant-b` 或 `tenant-c` 即可管理其他租户。`up` 构建镜像并按镜像 ID 启动容器。同名容器或数据卷已存在时，创建失败。`inspect` 输出完整的 `aip-inspect/v1` 清单。`down` 结算时长并按运行 ID 清理资源。容器自动退出后，仍需执行 `down`。
+将 `tenant-a` 替换为 `tenant-b` 或 `tenant-c` 即可管理其他租户。`up` 构建镜像并按镜像 ID 启动容器。同名容器或数据卷已存在时，创建失败。`inspect` 输出完整的 `aip-inspect/v1` 清单。`down` 结算时长并按运行 ID 清理资源。容器自动退出后，可等待回收器处理，也可以执行 `down`。
 
 ## 设置租户配额和导出账单
 
