@@ -5,6 +5,39 @@ header nav a { color: var(--muted); font-weight: 500 }
 header nav a:hover { color: var(--blue) }
 header .brand { color: var(--ink); font-size: 19px; font-weight: 650 }
 #example-link { display: none }
+#aip-search { position: relative; width: min(540px, 48vw); font-size: 14px }
+#aip-search label { display: flex; align-items: center; gap: 10px; padding: 0 12px; height: 38px;
+  color: var(--muted); border: 1px solid var(--line); border-radius: 8px; background: var(--side) }
+#aip-search label:focus-within { background: white; color: var(--blue); border-color: var(--blue);
+  box-shadow: 0 0 0 3px #1664ff16 }
+#aip-search input { flex: 1; min-width: 0; padding: 0; border: 0; background: transparent;
+  color: var(--ink); outline: none }
+#aip-search kbd { font: inherit; padding: 0 7px; line-height: 20px; border: 1px solid #d6dfea;
+  background: white; border-radius: 4px }
+#aip-results { position: absolute; top: calc(100% + 8px); width: 100%; background: white;
+  box-shadow: 0 10px 32px #192e5426; border: 1px solid var(--line); border-radius: 10px;
+  overflow: hidden; white-space: normal; overflow-wrap: anywhere }
+#aip-results [role=status] { background: var(--side); padding: 9px 16px; color: var(--muted); font-size: 13px }
+#aip-results .matches { max-height: min(60dvh, 580px); overflow: auto; overscroll-behavior: contain }
+#aip-results button { width: 100%; display: grid; gap: 3px; text-align: left; padding: 11px 16px;
+  line-height: 1.55; border-top: 1px solid var(--line) }
+#aip-results button:is(:hover,:focus-visible) { background: #f0f6ff; outline-offset: -2px }
+#aip-results small { font-size: 12px; color: var(--muted) }
+#aip-results strong { font-size: 15px; font-weight: 600 }
+#aip-results span { color: #394867 }
+#aip-results mark, #inspector mark { background: #ffe288; color: #432900; border-radius: 2px }
+#file-content pre mark:first-of-type { background: #ffc34c }
+.map, #inspector { height: max(630px, calc(100dvh - var(--bar) - 150px)) }
+@media (max-width: 960px) {
+  #inspector { height: auto }
+}
+@media (max-width: 760px) {
+  :root { --bar: 106px }
+  header { flex-wrap: wrap; gap: 0 8px; padding-block: 5px 8px }
+  #aip-search { width: 100%; order: 3 }
+  #aip-search kbd { display: none }
+  #aip-search input { font-size: 14px }
+}
 #aip-catalog { margin: -4px 0 16px; font-size: 14px }
 #aip-catalog summary { display: list-item; list-style: disclosure-closed inside; width: fit-content;
   font-weight: 600; color: var(--blue) }

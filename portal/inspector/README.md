@@ -2,6 +2,12 @@
 
 登录 OfficeOS 后，在[管理站](https://www.cnalzsy.top/)、[站点管理](https://www.cnalzsy.top/admin)或[生产总站](https://www.cnalzsy.top/production)选择[流水线图谱](https://www.cnalzsy.top/production/inspector/)。展开**全部 AIP**，按中文名称和 ID 选择流水线。点击工位查看提示词和关联技能包。选择**原文**可查看完整文件，选择**复制原文**可复制文件内容。**全部技能包**包含当前 AIP 的所有技能包。
 
+## 搜索全部 AIP
+
+按 `/` 或点击顶部搜索框，输入工位名、技能名、文件路径或正文片段。搜索结果随输入更新，支持中文和不区分大小写的英文。使用上下方向键选择结果，按 Enter 打开对应的工位和文件，按 Esc 收起结果。原文中的匹配内容会高亮显示，页面自动滚动到第一处匹配位置。
+
+多个工位共用同一技能包时，各工位分别显示一条结果。未关联工位的技能包可从搜索结果直接打开**全部技能包**中的对应文件。搜索使用当前登录会话已加载的自省包，随清单刷新。输入关键词时不发送搜索请求，不将索引写入浏览器存储。
+
 ## 注册自省包
 
 - 4060 的 `office-inspector.timer` 每 3 分钟检查一次 `/srv/office/workspaces/*/aip.yaml` 和 `/srv/office/workspaces/agi-factory-v2/*/aip.yaml`。如已在该工作区部署 debugkit 仓库，还会检查 `debugkit/aipboot/examples/<id>/aip.yaml`。同 ID 优先使用现役工作区。同步程序只读取本机目录，跳过隐藏目录和符号链接，不拉取远程分支。

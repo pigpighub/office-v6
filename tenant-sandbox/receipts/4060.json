@@ -1,0 +1,83 @@
+{
+  "host": "office-4060",
+  "started": "2026-12-31T15:01:46.786953+00:00",
+  "image": "sha256:8a9dd156c8dad8835d472b8c4f23521bd2ec0cf18213f57e6a78c2b1b7c55c6a",
+  "quota": {
+    "cpu_millis": 500,
+    "memory_mib": 256,
+    "pids": 64,
+    "output_mib": 64,
+    "tmp_mib": 16,
+    "lifetime_seconds": 1800
+  },
+  "compiler_sha256": "d560b5a727e9c4455305dfac4ce88707c7fc4ecf7122b665eff893895465b3f5",
+  "tenants": [
+    {
+      "tenant": "tenant-a",
+      "run_id": "aff0e40c90d00b242dd0470b93e4aa6c",
+      "container": "b2f004c33d149cbb8f7e79d9ee7a3d7dfa0fb02b647ad3324b773a29eb822e3b",
+      "uid": 41001,
+      "cgroup": {
+        "cpu.max": "50000 100000",
+        "memory.max": "268435456",
+        "pids.max": "64"
+      },
+      "readonly": [
+        "/usr/local/bin/aipboot-v0.8",
+        "/app/aip"
+      ],
+      "network": "none",
+      "root_readonly": true,
+      "output_volume": "office-sandbox-tenant-a",
+      "inspect": {
+        "schema_version": "aip-inspect/v1",
+        "id": "agent-maker",
+        "manifest_sha256": "8633643e0e515fd51cd01d3daec366b9053b72488202800a9c59c37f6f47ccfc",
+        "stations": [
+          "author",
+          "qa",
+          "spot-check"
+        ]
+      },
+      "own_marker": "92d8514fe50c51ef888df8099beaee81",
+      "peer_marker_absent": "08409b7fd628a6bfa1b19d5954628fb6",
+      "same_path_owner_verified": true,
+      "docker_socket_absent": true
+    },
+    {
+      "tenant": "tenant-b",
+      "run_id": "c2f182c58670c7cedad6362bf1379cec",
+      "container": "75bd19eead6d591d3c5583a36e6b3605edfcbf8e12bd485750be4697c3331306",
+      "uid": 41002,
+      "cgroup": {
+        "cpu.max": "50000 100000",
+        "memory.max": "268435456",
+        "pids.max": "64"
+      },
+      "readonly": [
+        "/usr/local/bin/aipboot-v0.8",
+        "/app/aip"
+      ],
+      "network": "none",
+      "root_readonly": true,
+      "output_volume": "office-sandbox-tenant-b",
+      "inspect": {
+        "schema_version": "aip-inspect/v1",
+        "id": "agent-maker",
+        "manifest_sha256": "8633643e0e515fd51cd01d3daec366b9053b72488202800a9c59c37f6f47ccfc",
+        "stations": [
+          "author",
+          "qa",
+          "spot-check"
+        ]
+      },
+      "own_marker": "08409b7fd628a6bfa1b19d5954628fb6",
+      "peer_marker_absent": "92d8514fe50c51ef888df8099beaee81",
+      "same_path_owner_verified": true,
+      "docker_socket_absent": true
+    }
+  ],
+  "finished": "2026-12-31T15:01:48.261389+00:00",
+  "containers_remaining": 0,
+  "volumes_remaining": 0
+}

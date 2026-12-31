@@ -11,12 +11,40 @@ const names = {
   'quota-guard-aip': '额度与积分巡检',
   'skill-auditor-aip': '技能算法审查官',
   'doc-hygiene-aip': '文档巡检',
+  'release-gate-aip': '发布前检查',
   'novel-v39': '3.9 纯 AI 小说 AIP',
   'novel-aip': '连载小说工坊',
   'agent-maker': '智能体生成器',
   'factory-v2': '第二代工厂'
 }
-const viewer = showGraphs(catalogURL, names)
+// The internal reader and the search use the same authenticated catalog.
+const panel = document.querySelector('#pipeline')
+const canvas = panel.querySelector('.canvas')
+const allSkills = panel.querySelector('#all-skills')
+const inspectFile = pipelineReader(panel)
+let packs = {}, etag, index = []
+
+function showPipeline(hit) {
+  const pack = packs[picker.value]
+  const {svg, first} = pipelineSVG(pack, (station, target) => inspectFile(pack, station, target))
+  canvas.replaceChildren(svg)
+  const summary = panel.querySelector('#pipeline-summary')
+  summary.textContent = [pack.version && 'v' + pack.version, pack.stations.length + ' 个工位',
+    pack.skills.length + ' 个技能包'].filter(Boolean).join('　')
+  summary.title = pack.manifest_sha256
+  allSkills.onclick = () => inspectFile(pack, null, allSkills)
+  markSelection()
+  if (!hit) inspectFile(pack, first?.station, first?.g || allSkills, true)
+  else {
+    // The SVG and inspect inventory both follow declaration order, including child graphs.
+    const node = svg.querySelectorAll('[data-stage]')[hit.position]
+    inspectFile(pack, hit.station, node || allSkills, true)
+    if (node) {
+      const rect = node.getBoundingClientRect()
+      canvas.scrollTop += rect.top - canvas.getBoundingClientRect().top - (canvas.clientHeight - rect.height) / 2
+    }
+  }
+}
 
 // Use the authenticated picker's inventory, including newly registered IDs.
 const picker = document.querySelector('#pipeline select')
@@ -51,11 +79,155 @@ function listPipelines() {
   }
   markSelection()
 }
-viewer.then(state => {
-  if (!state) return
-  picker.closest('.pipeline-bar').after(catalog)
-  picker.addEventListener('change', markSelection)
-  listPipelines()
+picker.closest('.pipeline-bar').after(catalog)
+picker.addEventListener('change', () => showPipeline())
+
+const search = document.querySelector('#aip-search')
+const input = search.querySelector('input')
+const results = search.querySelector('#aip-results')
+const matches = results.querySelector('.matches')
+
+// Shared skills get a separate destination for every binding. Unbound files
+// remain accessible via the pack's complete skill list.
+function searchIndex(next) {
+  const entries = []
+  for (const [id, pack] of Object.entries(next)) {
+    const skills = new Map(pack.skills.map(file => [file.path, file]))
+    const bound = new Set()
+    function add(station, position, file, kind) {
+      const context = [names[id], id, station?.graph_id, station?.stage_id].filter(Boolean).join(' · ')
+      entries.push({id, station, position, file, kind, context})
+    }
+    pack.stations.forEach((station, i) => {
+      for (const file of promptFiles(station)) add(station, i, file, '提示词')
+      for (const path of station.skill_paths) {
+        bound.add(path)
+        add(station, i, skills.get(path), '技能包')
+      }
+    })
+    for (const file of pack.skills) {
+      if (!bound.has(file.path)) add(null, -1, file, '技能包')
+    }
+  }
+  return entries
+}
+
+function highlight(target, text, pattern) {
+  let end = 0
+  for (const m of text.matchAll(pattern)) {
+    target.append(text.slice(end, m.index), element('mark', m[0]))
+    end = m.index + m[0].length
+  }
+  target.append(text.slice(end))
+}
+
+function openMatch(hit, pattern) {
+  results.hidden = true
+  catalog.open = false
+  picker.value = hit.id
+  showPipeline(hit)
+  const button = Array.from(document.querySelectorAll('#file-list button'))
+    .find(el => el.title === hit.file.path)
+  button.click()
+  document.querySelector('.modes button:last-child').click()
+  const content = document.querySelector('#file-content')
+  const pre = content.querySelector('pre')
+  pre.replaceChildren()
+  highlight(pre, hit.file.content, pattern)
+  const path = document.querySelector('#file-info span')
+  path.replaceChildren()
+  highlight(path, hit.file.path, pattern)
+  const title = document.querySelector('#inspect-title')
+  if (hit.station) {
+    const label = element('span')
+    highlight(label, hit.station.stage_id, pattern)
+    title.childNodes[1].replaceWith(label)
+  }
+  button.replaceChildren()
+  highlight(button, hit.file.name, pattern)
+  content.focus({preventScroll:true})
+  button.scrollIntoView({block:'nearest'})
+  const first = pre.querySelector('mark')
+  if (first) {
+    const y = first.getBoundingClientRect().top - content.getBoundingClientRect().top
+    content.scrollTop = y - content.clientHeight / 3
+  }
+  const target = first || button
+  if (target.getBoundingClientRect().top < search.getBoundingClientRect().bottom ||
+      target.getBoundingClientRect().bottom > innerHeight) target.scrollIntoView({block:'center'})
+}
+
+function findMatches() {
+  const term = input.value.trim()
+  matches.replaceChildren()
+  results.hidden = !term
+  if (!term) return
+  const pattern = new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'giu')
+  const hits = []
+  for (const hit of index) {
+    const {file, station, context} = hit
+    const at = file.content.search(pattern)
+    const named = file.name.search(pattern) >= 0 || station?.stage_id.search(pattern) >= 0
+    const path = file.path.search(pattern) >= 0
+    if (!named && !path && at < 0 && context.search(pattern) < 0) continue
+    hits.push({hit, at, path, rank: named ? 0 : at >= 0 ? 1 : 2})
+  }
+  const fragment = document.createDocumentFragment()
+  for (const {hit, at, path} of hits.sort((a,b) => a.rank - b.rank)) {
+    const row = element('button')
+    const context = element('small')
+    const title = element('strong')
+    highlight(context, hit.context, pattern)
+    highlight(title, hit.kind + ' · ' + (path ? hit.file.path : hit.file.name), pattern)
+    row.append(context, title)
+    if (at >= 0) {
+      const text = hit.file.content
+      const start = Math.max(0, at - 22), end = at + term.length + 48
+      const snippet = element('span')
+      highlight(snippet, (start ? '…' : '') + text.slice(start, end) + (end < text.length ? '…' : ''), pattern)
+      row.append(snippet)
+    }
+    row.onclick = () => openMatch(hit, pattern)
+    fragment.append(row)
+  }
+  matches.append(fragment)
+  matches.scrollTop = 0
+  const count = new Set(hits.map(item => item.hit.id)).size
+  results.firstElementChild.textContent = count ? `${count} 个 AIP · ${hits.length} 条结果` : '未找到匹配的工位或文件'
+}
+
+input.oninput = findMatches
+input.onfocus = findMatches
+input.onclick = () => { if (results.hidden) findMatches() }
+search.addEventListener('focusout', e => {
+  if (!search.contains(e.relatedTarget)) results.hidden = true
+})
+document.addEventListener('keydown', e => {
+  if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return
+  if (e.key === '/' && !e.target.matches('input, textarea, select') && !e.target.isContentEditable) {
+    e.preventDefault()
+    input.focus()
+    input.select()
+  }
+})
+search.addEventListener('keydown', e => {
+  if (e.isComposing) return
+  if (e.key === 'Escape') {
+    e.preventDefault()
+    input.focus()
+    results.hidden = true
+  } else if (e.key === 'Enter' && e.target === input) {
+    if (results.hidden) findMatches()
+    matches.firstElementChild?.click()
+  } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault()
+    if (results.hidden) findMatches()
+    const down = e.key === 'ArrowDown'
+    const next = e.target === input ? (down ? matches.firstElementChild : matches.lastElementChild)
+      : (down ? e.target.nextElementSibling : e.target.previousElementSibling)
+    const target = next || input
+    target.focus()
+  }
 })
 
 // Do not restore a previous user's drawer from the back/forward cache.
@@ -67,25 +239,38 @@ async function refreshCatalog() {
   if (document.hidden || refreshing) return
   refreshing = true
   try {
-    const state = await viewer
-    if (!state) return
     const response = await fetch(catalogURL, {
-      cache: 'no-store', headers: state.etag ? {'If-None-Match': state.etag} : {},
+      cache: 'no-store', headers: etag ? {'If-None-Match': etag} : {},
       signal: AbortSignal.timeout(15000)
     })
     if (response.status === 401 || response.status === 403) {
       document.body.replaceChildren()
       location.replace('/')
     } else if (response.ok) {
-      state.update(await response.json())
+      const next = await response.json()
+      const previous = packs[picker.value]
+      index = searchIndex(next)
+      packs = next
+      picker.replaceChildren()
+      for (const id of Object.keys(packs)) picker.add(new Option(names[id] ? names[id] + ' · ' + id : id, id))
+      const selected = previous?.id || 'zhengling-aip'
+      if (Object.hasOwn(packs, selected)) picker.value = selected
       listPipelines()
-      state.etag = response.headers.get('etag')
-    }
+      if (previous?.manifest_sha256 !== packs[picker.value].manifest_sha256) showPipeline()
+      input.disabled = false
+      if (!results.hidden) {
+        input.focus()
+        findMatches()
+      } else matches.replaceChildren()
+      etag = response.headers.get('etag')
+    } else if (response.status !== 304) throw Error(response.status)
   } catch (error) {
+    if (!etag) canvas.textContent = '图谱加载失败，请刷新页面。'
     console.warn('无法刷新流水线', error)
   } finally {
     refreshing = false
   }
 }
 document.addEventListener('visibilitychange', refreshCatalog)
+refreshCatalog()
 setInterval(refreshCatalog, 60000)
