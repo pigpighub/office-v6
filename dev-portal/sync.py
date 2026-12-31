@@ -18,7 +18,7 @@ host = 'oci-sg-arm'
 root = '/srv/office-sites/v5.7.2/officeos/dev'
 assets = ['style.css', 'site.js', 'graph.js', 'graphs.json', 'inspects.json', 'marked.umd.js', 'purify.min.js']
 examples = base.parents[1] / 'debugkit-wt-aipboot' / 'aipboot' / 'examples'
-registered = ['zhengling-aip', 'novel-v39', 'aip-factory', 'agent-maker', 'factory-v2']
+registered = ['zhengling-aip', 'agent-maker', 'factory-v2']
 
 
 def digest(data):
