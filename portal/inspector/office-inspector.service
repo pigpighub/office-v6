@@ -1,0 +1,8 @@
+[Unit]
+Description=Publish internal AIP Boot inspect exports
+
+[Service]
+Type=oneshot
+UMask=0077
+ExecStart=/usr/bin/python3 %h/.local/lib/office-inspector/sync.py
+TimeoutStartSec=4min

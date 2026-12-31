@@ -99,11 +99,8 @@ def verify_manifest(pack, inputs):
 
 
 def sync_pipelines():
-    # A new AIP registers by exporting inspect.json in its example directory.
+    # This list is the public release boundary. Never discover internal exports here.
     directories = [examples / name for name in registered]
-    for path in sorted(examples.glob('*/inspect.json')):
-        if path.parent not in directories:
-            directories.append(path.parent)
     packs = {}
     for directory in directories:
         inputs = inspect_sources(directory)
@@ -121,8 +118,8 @@ def sync_pipelines():
         else:
             pack = export_manifest(directory, inputs)
             verify_manifest(pack, inputs)
-        if pack['id'] in packs:
-            raise ValueError(f"Duplicate AIP: {pack['id']}")
+        if pack['id'] != directory.name or pack['id'] in packs:
+            raise ValueError(f"Unexpected public AIP: {pack['id']}")
         packs[pack['id']] = pack
         print(pack['id'], len(pack['stations']), 'stations,', len(pack['skills']), 'skills,', pack['manifest_sha256'])
     graphs = {name: pack['revision'] for name, pack in packs.items()}
@@ -176,8 +173,9 @@ def book(path, diagrams):
     return dict(id=key, path=relative, title=title, updated=updated, markdown=markdown, pages=pages)
 
 
-def build(directory):
-    sync_pipelines()
+def build(directory, *, refresh=True):
+    if refresh:
+        sync_pipelines()
     diagrams = {}
     files = [docs / 'README.md', *(p for p in sorted(manual.rglob('*.md'))
                                   if p.resolve().is_relative_to(manual.resolve()))]
@@ -215,6 +213,13 @@ def ssh(command):
 
 
 def publish(directory):
+    # A handbook-only release must respect the same example list.
+    for filename in ('graphs.json', 'inspects.json'):
+        if set(json.loads((directory / filename).read_bytes())) != set(registered):
+            raise ValueError(f'Unexpected public catalog: {filename}')
+    for file in directory.iterdir():
+        if any(name in file.read_bytes() for name in (b'novel-v39', b'aip-factory')):
+            raise ValueError(f'Internal reference in public asset: {file.name}')
     stage = ssh('mktemp -d /tmp/office-dev.XXXXXXXX')
     if not re.fullmatch(r'/tmp/office-dev\.[a-zA-Z0-9]+', stage):
         raise ValueError(stage)

@@ -184,7 +184,7 @@ function pipelineReader(panel) {
     list.querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed', false)
     button.setAttribute('aria-pressed', true)
     info.replaceChildren(element('span', file.path), element('span', file.bytes + ' 字节'),
-      element('span', 'SHA-256 ' + file.sha256.slice(0,12)))
+      element('span', 'SHA-256 ' + (info.hasAttribute('data-full-hash') ? file.sha256 : file.sha256.slice(0,12))))
     info.lastChild.title = file.sha256
     render(raw.getAttribute('aria-pressed') === 'true')
   }
@@ -244,20 +244,27 @@ function pipelineReader(panel) {
   }
 }
 
-async function showGraphs() {
+async function showGraphs(url = 'inspects.json', names = {'zhengling-aip':'政令 AIP'}) {
   const panel = document.querySelector('#pipeline')
   const picker = panel.querySelector('select')
   const canvas = panel.querySelector('.canvas')
   const all = panel.querySelector('#all-skills')
   if (picker.options.length) return
   try {
-    const response = await fetch('inspects.json')
+    const response = await fetch(url)
     if (!response.ok) throw Error(response.status)
-    const packs = await response.json()
-    const names = {'zhengling-aip':'政令 AIP', 'novel-v39':'3.9 纯 AI 小说 AIP', 'aip-factory':'标准 AIP 工厂'}
+    let packs = await response.json()
     const inspect = pipelineReader(panel)
-    for (const id of Object.keys(packs)) picker.add(new Option(names[id] ? names[id] + ' · ' + id : id, id))
-    if (packs['zhengling-aip']) picker.value = 'zhengling-aip'
+    function update(next) {
+      const id = picker.value
+      const previous = packs[id]?.manifest_sha256
+      packs = next
+      picker.replaceChildren()
+      for (const key of Object.keys(packs)) picker.add(new Option(names[key] ? names[key] + ' · ' + key : key, key))
+      if (Object.hasOwn(packs, id)) picker.value = id
+      else if (packs['zhengling-aip']) picker.value = 'zhengling-aip'
+      if (!id || id !== picker.value || previous !== packs[id].manifest_sha256) picker.onchange()
+    }
     picker.onchange = () => {
       const pack = packs[picker.value]
       const {svg, first} = pipelineSVG(pack, (station,g) => inspect(pack, station, g))
@@ -273,7 +280,8 @@ async function showGraphs() {
       if (tutorial) example.href = tutorial
       inspect(pack, first?.station, first?.g || all, true)
     }
-    picker.onchange()
+    update(packs)
+    return {update, etag: response.headers.get('etag')}
   } catch (error) {
     console.error(error)
     canvas.textContent = '图谱加载失败，请刷新页面。'

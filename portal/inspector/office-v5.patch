@@ -1,0 +1,67 @@
+--- a/cmd/office-server/assembly.go
++++ b/cmd/office-server/assembly.go
+@@ -34,6 +34,7 @@
+ 	"github.com/a956180462/office-v5/core/server/vault"
+ 	"github.com/a956180462/office-v5/core/suite"
+ 	"github.com/a956180462/office-v5/core/web"
++	"github.com/a956180462/office-v5/core/web/inspector"
+ 	"github.com/a956180462/office-v5/internal/officeroot"
+ )
+ 
+@@ -235,6 +236,15 @@
+ 	routes.HandleFunc("GET "+web.ProductionAPI, serveHub)
+ 	routes.HandleFunc("/api/v1/wallpapers", serveWallpaper)
+ 	routes.HandleFunc("/wallpapers/", serveWallpaper)
++	inspector.Register(routes, "/var/lib/office-v5/aip-inspects", func(r *http.Request) bool {
++		token := identity.SessionToken(r)
++		if token == "" || len(r.Header.Values("Authorization")) > 1 ||
++			strings.HasPrefix(token, "omo_") || strings.HasPrefix(token, "oga_") {
++			return false
++		}
++		subject, err := auth.Subject(r.Context(), token)
++		return err == nil && subject != ""
++	})
+ 	a.mountPortal(routes, spec.Root, tunnels)
+ 	routes.Handle("/", gate)
+ 	gate = routes
+--- a/core/web/app/src/cloud/Cloud.tsx
++++ b/core/web/app/src/cloud/Cloud.tsx
+@@ -81,6 +81,7 @@
+         <div className="ag-inline">
+           <h1>管理站</h1>
+           <a className="ag-link" href="/production">生产站</a>
++          {user && <a className="ag-link" href="/production/inspector/">流水线图谱</a>}
+           <span className="ag-state" data-state={online ? "online" : "unknown"}>
+             {online ? "总控在线" : totals.loading ? "正在连接" : "连接待确认"}
+           </span>
+--- a/core/web/app/src/features/admin/AdminPage.tsx
++++ b/core/web/app/src/features/admin/AdminPage.tsx
+@@ -40,6 +40,7 @@
+       <nav className="ag-shortcuts" aria-label="站点管理入口">
+         <a href="/"><Gauge />运行总览</a>
+         <a href="/apps"><Boxes />应用与服务</a>
++        <a href="/production/inspector/"><Network />流水线图谱</a>
+         <a href="/models"><Network />模型路由与令牌</a>
+         <a href="/forum"><MessagesSquare />讨论</a>
+       </nav>
+--- a/core/web/production.css
++++ b/core/web/production.css
+@@ -157,7 +157,7 @@
+   h1 { display:none }
+   #tabs { width:100% }
+ }
+-@media(max-width:350px) { .brand { font-size:0 } }
++@media(max-width:410px) { .brand { font-size:0; gap:0 } .bar .switch > * { padding-inline:7px } }
+ aside[hidden] + #work,#empty { grid-column:1/-1 }
+ #empty {
+   display:flex; flex-direction:column; align-items:center; justify-content:center;
+--- a/core/web/production.html
++++ b/core/web/production.html
+@@ -166,6 +166,7 @@
+     <a class="brand" href="/"><img src="/favicon.svg" width="39" height="39" alt="">OfficeOS</a>
+     <nav class="switch" aria-label="切换站点">
+       <a href="/">管理站</a><a href="/production" aria-current="page">生产总站</a>
++      <a href="/production/inspector/">流水线图谱</a>
+     </nav>
+     <span id="count" role="status">正在读取应用…</span>
+   </div>

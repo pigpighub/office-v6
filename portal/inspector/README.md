@@ -1,0 +1,24 @@
+# 查看内部 AIP 流水线
+
+登录 OfficeOS 后，在[管理站](https://www.cnalzsy.top/)、[站点管理](https://www.cnalzsy.top/admin)或[生产总站](https://www.cnalzsy.top/production)选择[流水线图谱](https://www.cnalzsy.top/production/inspector/)。选择 AIP 后，点击工位查看提示词和关联技能包。选择**原文**可查看完整文件，选择**复制原文**可复制文件内容。**全部技能包**包含当前 AIP 的所有技能包。
+
+## 注册自省包
+
+- 4060 的 `office-inspector.timer` 每 3 分钟检查一次 `/srv/office/workspaces/*/aip.yaml` 和 `/srv/office/workspaces/agi-factory-v2/*/aip.yaml`。同步程序运行 `aipboot-v0.8 inspect`。清单变化时，同步到新加坡 `/var/lib/office-v5/aip-inspects/compiled/`。导出失败时保留上次发布的文件。
+- 已导出的单个 `aip-inspect/v1` JSON 可直接放入新加坡 `/var/lib/office-v5/aip-inspects/`。用 ubuntu 账号写入临时文件，设置权限 0600，完成后在同一目录重命名为 `<id>.json`。每个 ID 只保留一份。直接注册的文件优先于同 ID 的自动同步文件。请勿手动写入 `compiled/`。
+- 阅读器打开时加载全部自省包，页面可见时每分钟检查更新。服务端校验清单、文档字节数、SHA-256 和技能引用。只有应用挂载记录、未提供标准自省包的应用仍显示在生产总站。
+
+## 构建和发布
+
+新加坡的 `office-v5.service` 使用 `/opt/office-v5/bin/office-server` 内嵌的管理站和生产站。v6 的 `portal.Stations` 使用 `uikit/web/station.html`，其中的链接指向同一登录入口。v6 本地站不分发自省包。
+
+1. 在 4060 将本仓库的 `portal/inspector/` 和 `dev-portal/` 放在同一仓库根目录下。运行 `python3 portal/inspector/install.py <现役 office-v5 源码目录>`。该命令应用 [接入补丁](office-v5.patch)，复用开发站图谱、样式和 Markdown 渲染器。仅内嵌阅读器资源。
+2. 在现役源码的 `core/web/app` 下使用 Node 24 执行 `npm run build`。将上版 `dist/assets` 中的哈希资源按同名不覆盖方式保留，执行 `node embed.mjs`。在现役源码根目录执行 `CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -o <输出目录>/office-server ./cmd/office-server`。
+3. 在新加坡备份现役程序、服务配置、静态站点和数据库。由 4060 直传新程序，核对两端 SHA-256 和现役版本。将新程序安装到同目录临时文件后原子替换，重启 `office-v5.service`。
+4. 在 4060 将 [同步程序](sync.py) 安装到 `~/.local/lib/office-inspector/`，将 [服务](office-inspector.service)和[定时器](office-inspector.timer)安装到 `~/.config/systemd/user/`。执行 `systemctl --user daemon-reload` 和 `systemctl --user enable --now office-inspector.timer`。使用 `journalctl --user -u office-inspector.service` 查看同步结果。
+
+## 核验和恢复
+
+匿名访问阅读器跳转到首页，访问 `GET /api/v1/production/inspects` 返回 401。登录后读取接口返回 200。携带有效的 `If-None-Match` 再次请求时，服务端先校验会话，清单未变化才返回 304。公开开发站只发布 `dev-portal/sync.py` 中明确登记的示范。
+
+恢复时，在 4060 执行 `systemctl --user disable --now office-inspector.timer`，等待本次同步结束。在新加坡核对当前程序与发布记录一致后，将备份的程序安装到同目录临时文件，原子替换并重启 `office-v5.service`。此变更未修改数据库结构，恢复程序时保留现有业务数据。

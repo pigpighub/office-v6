@@ -1,5 +1,6 @@
 {{define "station"}}
 {{with .Nodes}}{{template "federation" .}}{{end}}
+{{if not (or .Home .Nodes .Page)}}<a class="secondary" href="https://www.cnalzsy.top/production/inspector/" referrerpolicy="no-referrer">AIP 流水线图谱</a>{{end}}
 {{if .Partial}}<p class="error" role="alert">部分应用未通过校验或暂时无法读取。</p>{{end}}
 {{if .Home}}
 <div class="stations">
