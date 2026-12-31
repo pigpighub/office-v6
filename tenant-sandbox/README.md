@@ -1,6 +1,18 @@
-# 在 4060 上使用 tenant-sandbox v0.4.0
+# 在 4060 上使用 tenant-sandbox v0.5.0
 
-使用本地控制面 API 查询本租户的配额、运行自省并导出账单。服务仅监听 `127.0.0.1`，与命令行共用 4060 上的 Docker Engine、文件锁和账本。运行账号需要有 Docker 操作权限。实测环境为 Python 3.12 和 cgroup v2。参见 [v0.4.0 实测回执](receipts/4060-v04.json)和 [v0.3.0 实测回执](receipts/4060-v03.json)。
+使用租户工作台（tenant-workbench）查看本租户的流水线、运行容器自省并核对用量。服务仅监听 `127.0.0.1`，与命令行共用 4060 上的 Docker Engine、文件锁和账本。运行账号需要有 Docker 操作权限。实测环境为 Python 3.12 和 cgroup v2。参见 [v0.5.0 实测回执](receipts/4060-v05.json)、[v0.4.0 实测回执](receipts/4060-v04.json)和 [v0.3.0 实测回执](receipts/4060-v03.json)。
+
+## 使用租户工作台
+
+1. 在 4060 上[启动服务](#启动服务)，用同一台机器上的浏览器打开 `http://127.0.0.1:<port>/`。将 `<port>` 替换为启动时返回的端口。
+2. 输入租户令牌，点击**登录**。可直接输入令牌或粘贴 `Bearer <token>`。服务端根据令牌确定租户。浏览器仅在当前页面内存中保存令牌。点击**退出登录**或重新加载页面即可清除会话。
+3. 在**流水线图谱**中选择工位，查看**节点提示词**。点击**技能包**查看流水线的 `doc-check` 和当前工位的引用情况。点击**查看原文**读取完整内容。
+4. 点击**运行容器自省**。自省完成后，页面显示运行 ID，按容器返回的清单更新图谱，并显示结算后的配额和账单。达到次数或时长上限时，页面显示 429、熔断原因和当前账单。
+5. 在**实时配额**中查看已用次数和时长。在**账单 JSON**中查看累计用量和剩余额度。页面可见且未执行自省时，每 3 秒读取一次账单。点击**刷新**可立即更新。
+
+租户共用公开的 `agent-maker` 流水线和 3 份工位提示词。沙箱按当前租户生成独立的技能文件。登录时，宿主机使用校验过的 AIP Boot 读取该租户的输入并生成清单，读取后删除临时目录，不启动容器、不计次。运行时，容器使用同一组输入重新生成清单。页面仅加载本站的 [workbench.html](workbench.html) 和 [workbench.js](workbench.js)。
+
+宿主机和容器的输入目录不同，节点 `Config` 和 `manifest_sha256` 可能不同。核对阅读内容时，请比较图谱的节点及连线、工位提示词和技能包。核对运行记录时，请使用容器返回的 `manifest_sha256`。
 
 ## 验证多租户生命周期
 
@@ -41,11 +53,13 @@ api_pid=$!
 
 ## 调用 API
 
-将 `{id}` 替换为 `tenant-a`、`tenant-b` 或 `tenant-c`。除健康检查外，请在请求头中设置 `Authorization: Bearer <token>`。无需传入查询参数和请求体。请求成功时返回 HTTP 200 和 JSON 数据。
+先调用 `/me`，将 `{id}` 替换为返回的租户 ID。以下接口除健康检查外，均需在请求头中设置 `Authorization: Bearer <token>`。无需传入查询参数和请求体。请求成功时返回 HTTP 200 和 JSON 数据。
 
 | 请求方法 | 请求路径 | 响应参数 |
 | --- | --- | --- |
 | GET | `/health` | `status` 为 `ok`，`version` 为服务版本。仅检查 HTTP 服务 |
+| GET | `/me` | `tenant` 为令牌所属租户 |
+| GET | `/tenants/{id}/catalog` | `tenant` 和 `inspect`。自省清单包含图谱、工位提示词和技能包 |
 | GET | `/tenants/{id}/quota` | `tenant`、`limits`、`runs`、`total_seconds`、`remaining_runs`、`remaining_seconds` |
 | POST | `/tenants/{id}/run-inspect` | `tenant`、`run_id`、`inspect` 和结算后的 `bill`。其中 `inspect` 为本次运行生成的完整 `aip-inspect/v1` 清单 |
 | GET | `/tenants/{id}/bill` | 当前租户的完整账单，与 `tenant_ctl.py bill` 输出的字段一致 |
@@ -62,6 +76,8 @@ tenant_a_request() {
   printf 'Authorization: Bearer %s\n' "$TENANT_A_TOKEN" | curl -fsS -H @- "$@"
 }
 curl -fsS "$base/health"
+tenant_a_request "$base/me"
+tenant_a_request "$base/tenants/tenant-a/catalog"
 tenant_a_request "$base/tenants/tenant-a/quota"
 tenant_a_request -X POST "$base/tenants/tenant-a/run-inspect"
 tenant_a_request "$base/tenants/tenant-a/bill" -o tenant-a.json
@@ -139,11 +155,11 @@ python3 tenant_ctl.py bill tenant-c > tenant-c.json
 | 容器路径 | 内容 | 权限 |
 | --- | --- | --- |
 | `/usr/local/bin/aipboot-v0.8` | 4060 的 `/srv/office/workspaces/agi-factory/bin/aipboot-v0.8` | 只读 |
-| `/app/aip` | 按 SHA-256 校验的公开示例 agent-maker 的 aip.yaml 和 3 个工位的 AGENTS.md | 只读 |
+| `/app/aip` | 按 SHA-256 校验的公开示例 agent-maker 的 aip.yaml、3 个工位的 AGENTS.md 和按本租户渲染的 skills/doc-check/SKILL.md | 只读 |
 | `/output` | 本租户的 Docker 命名卷，使用 tmpfs，限额 64 MiB | 读写，容器停止时清空 |
 | `/tmp` | 独立 tmpfs，限额 16 MiB | 读写，容器停止时清空 |
 
-脚本从 `/srv/office/workspaces/agi-factory-v2/agent-maker/` 读取指定文件。工具和示例的 SHA-256 见 [tenant_ctl.py](tenant_ctl.py)。版本变化时须核对发布原件并更新摘要。构建只向 Docker 发送 [Dockerfile](Dockerfile)。
+脚本从 `/srv/office/workspaces/agi-factory-v2/agent-maker/` 读取指定文件，校验本目录的 [doc-check.md](doc-check.md) 后将其中的 `{{tenant}}` 替换为租户 ID。工具、示例和技能模板的 SHA-256 见 [tenant_ctl.py](tenant_ctl.py)。版本变化时须核对发布原件并更新摘要。构建只向 Docker 发送 [Dockerfile](Dockerfile)。
 
 每个容器最多使用 0.5 个 CPU、256 MiB 内存和 64 个进程。启动时读取 `cpu.max`、`memory.max` 和 `pids.max`，配置不符时清理本次资源。运行 ID、配额、清单摘要和销毁记录保存在宿主机 `~/.local/state/office-tenant-sandbox/quota.jsonl`。
 

@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>租户工作台 · OfficeOS</title>
+<style>
+*{box-sizing:border-box}
+:root{--blue:#2359d9;--ink:#162646;--muted:#586b87;--line:#dce4f0;--soft:#f5f8fd}
+body{margin:0;background:var(--soft);color:var(--ink);font:15px/1.65 system-ui,"Microsoft YaHei",sans-serif}
+[hidden]{display:none!important}
+header,.panel{background:white;border-bottom:1px solid var(--line)}
+.wrap{width:min(1190px,93%);margin:auto}
+.row,nav{display:flex;align-items:center;gap:12px}
+.between{justify-content:space-between}
+header .wrap{height:68px}
+.brand{font-size:19px;font-weight:700;letter-spacing:-.4px}
+.logo{background:var(--blue);border-radius:9px;padding:6px}
+small,.muted,time{color:var(--muted);font-size:13px}
+h1,h2,h3,p,pre{margin:0}
+h1{font-size:26px;letter-spacing:-.5px}
+h2{font-size:17px}
+h3{font-size:15px;margin-top:14px}
+button,input{font:inherit;border:1px solid var(--line);background:white;color:inherit;border-radius:8px;padding:7px 15px}
+button{cursor:pointer;font-size:14px;font-weight:550}
+button:hover{border-color:var(--blue);color:var(--blue)}
+button:disabled{cursor:wait;opacity:.65}
+.primary{background:var(--blue);color:white;border-color:transparent;padding:10px 20px}
+.primary:hover{background:#1748ba;color:white}
+.link{border:0;color:var(--blue);padding:4px;background:none}
+.panel{border:1px solid var(--line);border-radius:14px;box-shadow:0 3px 10px #233d6805;padding:22px 24px}
+form.panel{max-width:428px;margin:12vh auto;padding:32px}
+form label{display:block;margin-top:24px}
+form button,input{width:100%;margin-top:10px}
+input{padding:11px}
+#identity{font:600 14px monospace;background:#edf3ff;color:var(--blue);padding:4px 12px;border-radius:6px}
+.title{margin:28px 0 20px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:20px;align-items:start;margin-bottom:40px}
+.panel+.panel{margin-top:18px}
+#graph{display:flex;align-items:center;justify-content:space-between;margin-top:20px}
+.node{flex:1;min-width:0;padding:13px 4px;border-radius:10px}
+.node span{display:block;font:13px monospace;color:var(--muted);margin-top:5px}
+.node[aria-pressed=true]{color:var(--blue);border-color:var(--blue);background:#eff5ff;box-shadow:0 0 0 1px var(--blue)}
+.node[aria-pressed=true] span{color:inherit}
+.arrow{width:9%;height:2px;background:#a2b3ce;position:relative}
+.arrow:after{content:"";position:absolute;right:1px;top:-3px;width:6px;height:6px;border:solid #859bbb;border-width:2px 2px 0 0;transform:rotate(45deg)}
+#loop{position:relative;border:1px dashed #849bbc;border-top:0;border-radius:0 0 7px 7px;width:36.33%;margin:2px 0 16px 13.67%;height:24px;text-align:center}
+#loop:before{content:"";position:absolute;top:0;left:-4px;width:6px;height:6px;border:solid #849bbc;border-width:1px 1px 0 0;transform:rotate(-45deg)}
+#loop span{position:relative;top:12px;color:var(--muted);background:white;padding:0 7px;font-size:12px}
+nav{border-bottom:1px solid var(--line);gap:24px}
+nav button{padding:0 0 10px;border:0;border-bottom:2px solid transparent;border-radius:0;color:var(--muted);font-size:15px}
+nav button[aria-pressed=true]{border-color:var(--blue);color:var(--blue)}
+.file{margin:14px 0;flex-wrap:wrap;gap:4px}
+code,pre{font:13px/1.65 ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+code{color:var(--muted)}
+#content{overflow-wrap:anywhere;font-size:14px}
+#content p{color:#374965;margin:4px 0}
+#content h2{font-size:18px}
+#bill{background:var(--soft);border-radius:8px;padding:14px;margin-top:14px;font-size:12px;color:#304568}
+.meter{margin-top:18px;font-size:14px}
+progress{width:100%;height:9px;appearance:none;display:block;margin-top:9px;border:0}
+progress,progress::-webkit-progress-bar{background:#e9eff8;border-radius:6px}
+progress::-webkit-progress-value{background:var(--blue);border-radius:6px}
+#seconds::-webkit-progress-value{background:#0c9886}
+.live{display:inline-flex;align-items:center;gap:6px;color:#067463;font-size:13px}
+.live:before{content:"";width:7px;height:7px;background:#0ba68a;border-radius:50%}
+#result{color:#067463;font-size:14px;overflow-wrap:anywhere}
+.alert{background:#fff3ec;border:1px solid #f4c7a5;color:#9d360a;padding:10px 14px;border-radius:8px;margin:12px 0}
+@media(max-width:920px){.grid{grid-template-columns:1fr}.panel{padding:18px}.version{display:none}}
+@media(max-width:540px){.brand{font-size:15px}.row{gap:7px}.logo{width:28px;height:28px}.title{align-items:start;flex-direction:column}h1{font-size:22px}.node{font-size:12px}.node span{font-size:11px}.panel{padding:14px}#loop span{padding:0 2px;font-size:11px}#identity{padding:4px 6px}.primary{justify-content:center;width:100%}}
+</style>
+<script defer src="/workbench.js"></script>
+<header>
+  <div class="wrap row between">
+    <div class="row brand">
+      <svg class="logo" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" aria-hidden="true">
+        <rect x="2" y="9" width="6" height="6" rx="2"/><path d="M8 12h4V5h4M12 12v7h4"/>
+        <rect x="16" y="2" width="6" height="6" rx="2"/><rect x="16" y="16" width="6" height="6" rx="2"/>
+      </svg>
+      OfficeOS <small class="version">tenant-sandbox v0.5.0</small>
+    </div>
+    <div class="row" id="session" hidden><span id="identity"></span><button class="link" id="logout">退出登录</button></div>
+  </div>
+</header>
+<main class="wrap">
+  <form id="login" class="panel" autocomplete="off">
+    <h1>登录租户工作台</h1>
+    <label for="token">租户令牌</label>
+    <input id="token" type="password" placeholder="输入 Bearer 令牌" required autocomplete="off" spellcheck="false">
+    <button class="primary" id="submit">登录</button>
+    <p class="alert" id="loginError" role="alert" hidden></p>
+  </form>
+  <div id="workspace" hidden>
+    <div class="row between title">
+      <div><h1>租户工作台</h1><div id="result" role="status"></div></div>
+      <button class="primary row" id="run">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M3 1L15 8 3 15Z"/></svg>
+        <span id="runLabel">运行容器自省</span>
+      </button>
+    </div>
+    <p class="alert" id="notice" role="alert" hidden></p>
+    <div class="grid">
+      <div>
+        <section class="panel">
+          <div class="row between"><h2>流水线图谱</h2><code id="pipeline"></code></div>
+          <div id="graph"></div>
+          <div id="loop"><span id="rework"></span></div>
+        </section>
+        <section class="panel">
+          <nav aria-label="工位文档">
+            <button id="prompt">节点提示词</button><button id="skill">技能包</button>
+          </nav>
+          <div class="file row between"><code id="path"></code><button class="link" id="raw">查看原文</button></div>
+          <div id="content"></div>
+        </section>
+      </div>
+      <aside>
+        <section class="panel">
+          <div class="row between"><h2>实时配额</h2><time id="updated"></time></div>
+          <div class="meter row between"><label for="runs">已用次数</label><strong id="runsText"></strong></div>
+          <progress id="runs"></progress>
+          <div class="meter row between"><label for="seconds">已用时长</label><strong id="secondsText"></strong></div>
+          <progress id="seconds"></progress>
+        </section>
+        <section class="panel">
+          <div class="row between"><h2>账单 JSON</h2><button id="refresh" class="link">刷新</button></div>
+          <pre id="bill"></pre>
+        </section>
+      </aside>
+    </div>
+  </div>
+</main>
+</html>

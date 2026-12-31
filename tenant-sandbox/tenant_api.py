@@ -12,6 +12,12 @@ import sys
 
 from tenant_ctl import HERE, USERS, VERSION
 
+ASSETS = {
+    "/": ("workbench.html", "text/html"),
+    "/workbench.html": ("workbench.html", "text/html"),
+    "/workbench.js": ("workbench.js", "text/javascript"),
+}
+
 
 class TenantServer(ThreadingMixIn, HTTPServer):
     # server_close joins non-daemon workers, including in-flight settlement.
@@ -43,26 +49,39 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
     def reply(self, status, data, **headers):
-        body = json.dumps(data, ensure_ascii=False).encode()
+        self.send_body(status, "application/json", json.dumps(data, ensure_ascii=False).encode(),
+                       **headers)
+
+    def send_body(self, status, mime, body, **headers):
         self.send_response(status)
-        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Type", mime + "; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Content-Security-Policy", "default-src 'none'; script-src 'self'; "
+                         "style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; "
+                         "frame-ancestors 'none'; form-action 'none'")
         for key, value in headers.items():
             self.send_header(key, value)
-        self.end_headers()
-        self.wfile.write(body)
+        # Logout can cancel a poll while the CLI is finishing a transaction.
+        try:
+            self.end_headers()
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError):
+            self.close_connection = True
 
     def dispatch(self):
-        if self.path == "/health":
+        if self.path in ASSETS or self.path == "/health":
             if self.command != "GET":
                 return self.reply(405, {"error": "Method not allowed"}, Allow="GET")
+            if self.path in ASSETS:
+                file, mime = ASSETS[self.path]
+                return self.send_body(200, mime, (HERE / file).read_bytes())
             return self.reply(200, {"status": "ok", "version": VERSION})
 
-        route = re.fullmatch(r"/tenants/([^/]+)/(quota|bill|run-inspect)", self.path)
-        if not route:
+        route = re.fullmatch(r"/tenants/([^/?]+)(/.*)?", self.path)
+        if not route and self.path != "/me":
             return self.reply(404, {"error": "Not found"})
-        tenant, action = route.groups()
         auth = self.headers.get_all("Authorization", [])
         owner = None
         if len(auth) == 1:
@@ -73,14 +92,20 @@ class Handler(BaseHTTPRequestHandler):
                         owner = name
         if owner is None:
             return self.reply(401, {"error": "Unauthorized"}, **{"WWW-Authenticate": "Bearer"})
-        if owner != tenant:
+        if route and owner != route[1]:
             return self.reply(403, {"error": "Forbidden"})
+        action = route[2] if route else "/me"
+        if route and action not in ("/catalog", "/quota", "/bill", "/run-inspect"):
+            return self.reply(404, {"error": "Not found"})
+        action = action[1:]
         method = "POST" if action == "run-inspect" else "GET"
         if self.command != method:
             return self.reply(405, {"error": "Method not allowed"}, Allow=method)
         lengths = self.headers.get_all("Content-Length", [])
         if "Transfer-Encoding" in self.headers or lengths not in ([], ["0"]):
             return self.reply(400, {"error": "Expected empty body"})
+        if action == "me":
+            return self.reply(200, {"tenant": owner})
         self.reply(*control(owner, action))
 
     do_GET = do_POST = dispatch

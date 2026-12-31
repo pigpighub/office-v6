@@ -13,7 +13,7 @@ import socket
 import subprocess
 import sys
 
-VERSION = "0.4.0"
+VERSION = "0.5.0"
 SECOND = 1_000_000
 DEFAULT_LIMITS = {"max_runs": 100, "max_seconds": 36000}
 HERE = Path(__file__).resolve().parent
@@ -29,6 +29,8 @@ FILES = {
     "stations/qa/AGENTS.md": "66fef5ea226c465afbb3de2bc44d1440abd9522e803b25b866cb87b01209407e",
     "stations/spot-check/AGENTS.md": "223637a96817125eaad2f326b29c27381b643e7252f5f319d8b277028562a914",
 }
+SKILL = "skills/doc-check/SKILL.md"
+SKILL_HASH = "a790e3688d2da36a5c9f62442a5e31fda54978fb83cb6e676416940d374beca9"
 USERS = {"tenant-a": 41001, "tenant-b": 41002, "tenant-c": 41003}
 LABEL = "office.tenant-sandbox.run"
 QUOTA = dict(cpu_millis=500, memory_mib=256, pids=64, output_mib=64, tmp_mib=16,
@@ -191,20 +193,42 @@ def active(name):
     return run, info
 
 
+def materialize(name, root):
+    """Use the same pinned inputs for read-only discovery and container runs."""
+    require(root.resolve() == root, "Unexpected run directory")
+    inputs = {f: checked(EXAMPLE / f, digest) for f, digest in FILES.items()}
+    skill = checked(HERE / "doc-check.md", SKILL_HASH)
+    inputs[SKILL] = skill.replace(b"{{tenant}}", name.encode())
+    for file, data in inputs.items():
+        dest = root / file
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(data)
+        dest.chmod(0o444)
+    for folder, _, _ in os.walk(root):
+        os.chmod(folder, 0o755)
+
+
+def catalog(name):
+    checked(BOOT, BOOT_HASH)
+    # AIP Boot includes the absolute input path in node configuration digests.
+    # Keep the preview path stable under the same lock as container runs.
+    folder = STATE / name / "catalog"
+    folder.mkdir()
+    try:
+        materialize(name, folder)
+        raw = subprocess.check_output([BOOT, "inspect", folder])
+        return parse_manifest(name, raw)
+    finally:
+        shutil.rmtree(folder)
+
+
 def up(account, image, run, lifetime):
     name = account["tenant"]
     uid = USERS[name]
     label = f"{LABEL}={run}"
     root = STATE / name / run
-    require(root.resolve() == root, "Unexpected run directory")
     root.mkdir(parents=True)
-    for file, digest in FILES.items():
-        dest = root / file
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        dest.write_bytes(checked(EXAMPLE / file, digest))
-        dest.chmod(0o444)
-    for folder, _, _ in os.walk(root):
-        os.chmod(folder, 0o755)
+    materialize(name, root)
     q = QUOTA
     # Docker can silently reuse an existing named volume. Never adopt one.
     require(volume(name) not in docker("volume", "ls", "-q").splitlines(), "Volume exists")
@@ -248,14 +272,21 @@ def up(account, image, run, lifetime):
                 root_readonly=cfg["ReadonlyRootfs"], output_volume=volume(name))
 
 
+def parse_manifest(name, raw):
+    pack = json.loads(raw)
+    require(pack["schema_version"] == "aip-inspect/v1" and pack["id"] == "agent-maker"
+            and len(pack["stations"]) == 3 and len(pack["skills"]) == 1
+            and pack["skills"][0]["path"] == SKILL and name in pack["skills"][0]["content"],
+            "Unexpected inspect result")
+    return pack
+
+
 def inspect(name):
     run, info = active(name)
     started = now()
     raw = docker("exec", info["Id"], "aipboot-v0.8", "inspect", "/app/aip")
     finished = now()
-    pack = json.loads(raw)
-    require(pack["schema_version"] == "aip-inspect/v1" and pack["id"] == "agent-maker"
-            and len(pack["stations"]) == 3, "Unexpected inspect result")
+    pack = parse_manifest(name, raw)
     record(name, run, "inspect", manifest_sha256=pack["manifest_sha256"],
            exec_started=started, exec_finished=finished)
     return pack
@@ -271,6 +302,11 @@ def verify(rows):
         name = row["tenant"]
         peers = [value for key, value in markers.items() if key != name]
         pack = inspect(name)
+        preview = catalog(name)
+        require(all(pack[k] == preview[k] for k in ("entry", "stations", "skills"))
+                and pack["revision"]["Graphs"]["main"]["Edges"]
+                == preview["revision"]["Graphs"]["main"]["Edges"],
+                "Container differs from tenant catalog")
         row["inspect"] = {k: pack[k] for k in ("schema_version", "id", "manifest_sha256")}
         row["inspect"]["stations"] = [s["stage_id"] for s in pack["stations"]]
         docker("exec", row["container"], "sh", "-ec", """
@@ -287,13 +323,14 @@ def verify(rows):
         """, "sh", markers[name], str(row["uid"]), *peers)
         row.update(own_marker=markers[name], peer_markers_absent=peers,
                    same_path_owner_verified=True, docker_socket_absent=True)
-    require(all(row["inspect"] == rows[0]["inspect"] for row in rows), "Different inspect manifests")
+    require(len({row["inspect"]["manifest_sha256"] for row in rows}) == len(rows),
+            "Expected a distinct manifest for each tenant")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--version", action="version", version="tenant-sandbox v" + VERSION)
-    parser.add_argument("action", choices=["up", "inspect", "run-inspect", "down",
+    parser.add_argument("action", choices=["up", "inspect", "run-inspect", "catalog", "down",
                                            "verify", "bill", "limit"])
     parser.add_argument("tenant", nargs="?", choices=USERS)
     parser.add_argument("--max-runs", type=int)
@@ -316,6 +353,9 @@ def main():
             lock = locks.enter_context((STATE / (name + ".lock")).open("a"))
             fcntl.flock(lock, fcntl.LOCK_EX)
         accounts = {n: ledger(n) for n in names}
+        if args.action == "catalog":
+            print(json.dumps(dict(tenant=args.tenant, inspect=catalog(args.tenant))))
+            return
         if args.action in ("bill", "limit"):
             account = accounts[args.tenant]
             if changes:
