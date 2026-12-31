@@ -254,7 +254,7 @@ async function showGraphs() {
     const response = await fetch('inspects.json')
     if (!response.ok) throw Error(response.status)
     const packs = await response.json()
-    const names = {'zhengling-aip':'政令 AIP', 'aip-factory':'标准 AIP 工厂'}
+    const names = {'zhengling-aip':'政令 AIP', 'novel-v39':'3.9 纯 AI 小说 AIP', 'aip-factory':'标准 AIP 工厂'}
     const inspect = pipelineReader(panel)
     for (const id of Object.keys(packs)) picker.add(new Option(names[id] ? names[id] + ' · ' + id : id, id))
     if (packs['zhengling-aip']) picker.value = 'zhengling-aip'

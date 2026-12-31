@@ -222,6 +222,615 @@
     "Assets": null,
     "Constraints": ""
   },
+  "novel-v39": {
+    "GraphID": "novel-v39",
+    "Root": "main",
+    "Graphs": {
+      "main": {
+        "ID": "main",
+        "Nodes": [
+          {
+            "ID": "anchor",
+            "Kind": "go",
+            "Target": "aipboot@1",
+            "Inputs": [
+              "in"
+            ],
+            "Outputs": [
+              "out"
+            ],
+            "Config": "d4b7f7af684445c6a07c540b2c4a1e98a24ac4b89bf7ad25d90740b630ae5cf1",
+            "Grants": null,
+            "Mounts": null,
+            "Join": "",
+            "Sources": null
+          },
+          {
+            "ID": "$trip.causal",
+            "Kind": "go",
+            "Target": "aipboot@1",
+            "Inputs": [
+              "in"
+            ],
+            "Outputs": [
+              "out"
+            ],
+            "Config": "",
+            "Grants": null,
+            "Mounts": null,
+            "Join": "",
+            "Sources": null
+          },
+          {
+            "ID": "causal",
+            "Kind": "go",
+            "Target": "aipboot@1",
+            "Inputs": [
+              "in"
+            ],
+            "Outputs": [
+              "out",
+              "rework"
+            ],
+            "Config": "a88fecbbed6f0764c2aa373a6a7f287dc3f2cd04a8b5664a582cfa9e6ca0505e",
+            "Grants": null,
+            "Mounts": null,
+            "Join": "",
+            "Sources": null
+          },
+          {
+            "ID": "$trip.emotion",
+            "Kind": "go",
+            "Target": "aipboot@1",
+            "Inputs": [
+              "in"
+            ],
+            "Outputs": [
+              "out"
+            ],
+            "Config": "",
+            "Grants": null,
+            "Mounts": null,
+            "Join": "",
+            "Sources": null
+          },
+          {
+            "ID": "emotion",
+            "Kind": "go",
+            "Target": "aipboot@1",
+            "Inputs": [
+              "in"
+            ],
+            "Outputs": [
+              "out",
+              "rework"
+            ],
+            "Config": "2c931990f9093dd28fb200e4d4e54b5e5b6f3a77b8706b97e18b14447d1187d5",
+            "Grants": null,
+            "Mounts": null,
+            "Join": "",
+            "Sources": null
+          },
+          {
+            "ID": "$trip.weaver",
+            "Kind": "go",
+            "Target": "aipboot@1",
+            "Inputs": [
+              "in"
+            ],
+            "Outputs": [
+              "out"
+            ],
+            "Config": "",
+            "Grants": null,
+            "Mounts": null,
+            "Join": "",
+            "Sources": null
+          },
+          {
+            "ID": "weaver",
+            "Kind": "go",
+            "Target": "aipboot@1",
+            "Inputs": [
+              "in"
+            ],
+            "Outputs": [
+              "out",
+              "rework"
+            ],
+            "Config": "a78ddaeca34cd320d15c69494ddb67c86028a40f28d79c994e12cdeb17490a3e",
+            "Grants": null,
+            "Mounts": null,
+            "Join": "",
+            "Sources": null
+          },
+          {
+            "ID": "$trip.director",
+            "Kind": "go",
+            "Target": "aipboot@1",
+            "Inputs": [
+              "in"
+            ],
+            "Outputs": [
+              "out"
+            ],
+            "Config": "",
+            "Grants": null,
+            "Mounts": null,
+            "Join": "",
+            "Sources": null
+          },
+          {
+            "ID": "director",
+            "Kind": "go",
+            "Target": "aipboot@1",
+            "Inputs": [
+              "in"
+            ],
+            "Outputs": [
+              "out",
+              "rework"
+            ],
+            "Config": "34c979ed8878a2f2de54a3dacb82925a5bc4473935f89f93980aed24acb4b954",
+            "Grants": null,
+            "Mounts": null,
+            "Join": "",
+            "Sources": null
+          },
+          {
+            "ID": "$trip.writer",
+            "Kind": "go",
+            "Target": "aipboot@1",
+            "Inputs": [
+              "in"
+            ],
+            "Outputs": [
+              "out"
+            ],
+            "Config": "",
+            "Grants": null,
+            "Mounts": null,
+            "Join": "",
+            "Sources": null
+          },
+          {
+            "ID": "writer",
+            "Kind": "go",
+            "Target": "aipboot@1",
+            "Inputs": [
+              "in"
+            ],
+            "Outputs": [
+              "out",
+              "rework"
+            ],
+            "Config": "288bbd85c077f47d9e39de8b6d6b68d684908f4c423f0df4ebbd2e9773456b62",
+            "Grants": null,
+            "Mounts": null,
+            "Join": "",
+            "Sources": null
+          },
+          {
+            "ID": "$trip.patch_repair",
+            "Kind": "go",
+            "Target": "aipboot@1",
+            "Inputs": [
+              "in"
+            ],
+            "Outputs": [
+              "out"
+            ],
+            "Config": "",
+            "Grants": null,
+            "Mounts": null,
+            "Join": "",
+            "Sources": null
+          },
+          {
+            "ID": "patch_repair",
+            "Kind": "go",
+            "Target": "aipboot@1",
+            "Inputs": [
+              "in"
+            ],
+            "Outputs": [
+              "out",
+              "rework"
+            ],
+            "Config": "d7547c27877c88ff8b5e422f4b9adf95ae89efb401a63eb36f2a62a15a1d63d3",
+            "Grants": null,
+            "Mounts": null,
+            "Join": "",
+            "Sources": null
+          },
+          {
+            "ID": "$trip.blind_review",
+            "Kind": "go",
+            "Target": "aipboot@1",
+            "Inputs": [
+              "in"
+            ],
+            "Outputs": [
+              "out"
+            ],
+            "Config": "",
+            "Grants": null,
+            "Mounts": null,
+            "Join": "",
+            "Sources": null
+          },
+          {
+            "ID": "blind_review",
+            "Kind": "go",
+            "Target": "aipboot@1",
+            "Inputs": [
+              "in"
+            ],
+            "Outputs": [
+              "out",
+              "rework"
+            ],
+            "Config": "a5b2108891eaf6bd2569dc74b9f5b35beda7d17016776fee18e492fbc95d5160",
+            "Grants": null,
+            "Mounts": null,
+            "Join": "",
+            "Sources": null
+          },
+          {
+            "ID": "publish",
+            "Kind": "graph",
+            "Target": "main.8",
+            "Inputs": [
+              "in"
+            ],
+            "Outputs": [
+              "out"
+            ],
+            "Config": "",
+            "Grants": null,
+            "Mounts": null,
+            "Join": "",
+            "Sources": null
+          }
+        ],
+        "Edges": [
+          {
+            "ID": "e0",
+            "From": {
+              "Node": "anchor",
+              "Port": "out"
+            },
+            "To": {
+              "Node": "causal",
+              "Port": "in"
+            },
+            "Loop": ""
+          },
+          {
+            "ID": "e1",
+            "From": {
+              "Node": "causal",
+              "Port": "out"
+            },
+            "To": {
+              "Node": "emotion",
+              "Port": "in"
+            },
+            "Loop": ""
+          },
+          {
+            "ID": "e2",
+            "From": {
+              "Node": "causal",
+              "Port": "rework"
+            },
+            "To": {
+              "Node": "anchor",
+              "Port": "in"
+            },
+            "Loop": "causal"
+          },
+          {
+            "ID": "e3",
+            "From": {
+              "Node": "emotion",
+              "Port": "out"
+            },
+            "To": {
+              "Node": "weaver",
+              "Port": "in"
+            },
+            "Loop": ""
+          },
+          {
+            "ID": "e4",
+            "From": {
+              "Node": "emotion",
+              "Port": "rework"
+            },
+            "To": {
+              "Node": "causal",
+              "Port": "in"
+            },
+            "Loop": "emotion"
+          },
+          {
+            "ID": "e5",
+            "From": {
+              "Node": "weaver",
+              "Port": "out"
+            },
+            "To": {
+              "Node": "director",
+              "Port": "in"
+            },
+            "Loop": ""
+          },
+          {
+            "ID": "e6",
+            "From": {
+              "Node": "weaver",
+              "Port": "rework"
+            },
+            "To": {
+              "Node": "emotion",
+              "Port": "in"
+            },
+            "Loop": "weaver"
+          },
+          {
+            "ID": "e7",
+            "From": {
+              "Node": "director",
+              "Port": "out"
+            },
+            "To": {
+              "Node": "writer",
+              "Port": "in"
+            },
+            "Loop": ""
+          },
+          {
+            "ID": "e8",
+            "From": {
+              "Node": "director",
+              "Port": "rework"
+            },
+            "To": {
+              "Node": "weaver",
+              "Port": "in"
+            },
+            "Loop": "director"
+          },
+          {
+            "ID": "e9",
+            "From": {
+              "Node": "writer",
+              "Port": "out"
+            },
+            "To": {
+              "Node": "patch_repair",
+              "Port": "in"
+            },
+            "Loop": ""
+          },
+          {
+            "ID": "e10",
+            "From": {
+              "Node": "writer",
+              "Port": "rework"
+            },
+            "To": {
+              "Node": "director",
+              "Port": "in"
+            },
+            "Loop": "writer"
+          },
+          {
+            "ID": "e11",
+            "From": {
+              "Node": "patch_repair",
+              "Port": "out"
+            },
+            "To": {
+              "Node": "blind_review",
+              "Port": "in"
+            },
+            "Loop": ""
+          },
+          {
+            "ID": "e12",
+            "From": {
+              "Node": "patch_repair",
+              "Port": "rework"
+            },
+            "To": {
+              "Node": "writer",
+              "Port": "in"
+            },
+            "Loop": "patch_repair"
+          },
+          {
+            "ID": "e13",
+            "From": {
+              "Node": "blind_review",
+              "Port": "out"
+            },
+            "To": {
+              "Node": "publish",
+              "Port": "in"
+            },
+            "Loop": ""
+          },
+          {
+            "ID": "e14",
+            "From": {
+              "Node": "blind_review",
+              "Port": "rework"
+            },
+            "To": {
+              "Node": "patch_repair",
+              "Port": "in"
+            },
+            "Loop": "blind_review"
+          }
+        ],
+        "Loops": [
+          {
+            "ID": "causal",
+            "Limit": 9,
+            "Trip": {
+              "Node": "$trip.causal",
+              "Port": "in"
+            }
+          },
+          {
+            "ID": "emotion",
+            "Limit": 9,
+            "Trip": {
+              "Node": "$trip.emotion",
+              "Port": "in"
+            }
+          },
+          {
+            "ID": "weaver",
+            "Limit": 9,
+            "Trip": {
+              "Node": "$trip.weaver",
+              "Port": "in"
+            }
+          },
+          {
+            "ID": "director",
+            "Limit": 9,
+            "Trip": {
+              "Node": "$trip.director",
+              "Port": "in"
+            }
+          },
+          {
+            "ID": "writer",
+            "Limit": 9,
+            "Trip": {
+              "Node": "$trip.writer",
+              "Port": "in"
+            }
+          },
+          {
+            "ID": "patch_repair",
+            "Limit": 9,
+            "Trip": {
+              "Node": "$trip.patch_repair",
+              "Port": "in"
+            }
+          },
+          {
+            "ID": "blind_review",
+            "Limit": 9,
+            "Trip": {
+              "Node": "$trip.blind_review",
+              "Port": "in"
+            }
+          }
+        ]
+      },
+      "main.8": {
+        "ID": "main.8",
+        "Nodes": [
+          {
+            "ID": "archive",
+            "Kind": "go",
+            "Target": "aipboot@1",
+            "Inputs": [
+              "in"
+            ],
+            "Outputs": [
+              "out"
+            ],
+            "Config": "b361b23d4df40d2adff3fdc25a0888cb9b72a5d64eca9ea9765902af6466ff36",
+            "Grants": null,
+            "Mounts": null,
+            "Join": "",
+            "Sources": null
+          }
+        ],
+        "Edges": null,
+        "Loops": null
+      }
+    },
+    "Bindings": {
+      "main": {
+        "Inputs": {
+          "in": [
+            {
+              "Node": "anchor",
+              "Port": "in"
+            }
+          ]
+        },
+        "Outputs": {
+          "out": [
+            {
+              "Node": "publish",
+              "Port": "out"
+            }
+          ],
+          "trip": [
+            {
+              "Node": "$trip.causal",
+              "Port": "out"
+            },
+            {
+              "Node": "$trip.emotion",
+              "Port": "out"
+            },
+            {
+              "Node": "$trip.weaver",
+              "Port": "out"
+            },
+            {
+              "Node": "$trip.director",
+              "Port": "out"
+            },
+            {
+              "Node": "$trip.writer",
+              "Port": "out"
+            },
+            {
+              "Node": "$trip.patch_repair",
+              "Port": "out"
+            },
+            {
+              "Node": "$trip.blind_review",
+              "Port": "out"
+            }
+          ]
+        },
+        "Early": null
+      },
+      "main.8": {
+        "Inputs": {
+          "in": [
+            {
+              "Node": "archive",
+              "Port": "in"
+            }
+          ]
+        },
+        "Outputs": {
+          "out": [
+            {
+              "Node": "archive",
+              "Port": "out"
+            }
+          ]
+        },
+        "Early": null
+      }
+    },
+    "Assets": null,
+    "Constraints": ""
+  },
   "aip-factory": {
     "GraphID": "aip-factory",
     "Root": "main",
@@ -272,7 +881,7 @@
               "out",
               "rework"
             ],
-            "Config": "6e436983df3aca82f557f6db7abd91150e93a15459119b81958251b9efdcc699",
+            "Config": "c57abb59bbfbee865f0b93c2eefcb2331eaa35b80c0f218df04d1cfbb123e329",
             "Grants": null,
             "Mounts": null,
             "Join": "",
@@ -305,7 +914,7 @@
               "out",
               "rework"
             ],
-            "Config": "baadf3147e092cabc0d27cc2bb6830d608e03060bb30eb46ab93cff158298379",
+            "Config": "d861405e0ec98787ef097899e73e13c89661965630a56ab9c697170e3936151a",
             "Grants": null,
             "Mounts": null,
             "Join": "",
