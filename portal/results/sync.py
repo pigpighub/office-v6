@@ -18,19 +18,24 @@ LOG = Path(__file__).resolve().parents[2] / '.local/prod-results/sync.log'
 CATEGORIES = ['闭源小说成稿（3.9）', '行政政令与回归体检', 'L4与工厂实测战果', '五年计划与商业底座']
 
 
+FEATURED = {
+    '第2行政年强制回归体检与第3行政年开局.md',
+    '提示词对齐工程/00-DS-GPT61-GPT62提示词对齐工程总纲.md',
+    '提示词对齐工程/第2行政年-三模型对齐v3收口对照表.md',
+    '第2行政年-新版政令真问题拦截实测.md',
+    '第2行政年-工厂v0.5纯工程提速实测.md',
+    '第一期五年计划-five-year-plan.md',
+    '多租户Docker托管前哨架构方案.md',
+    'L2.5开源协议与边界定稿参考.md',
+}
+
+
 def sources():
-    yield 0, SERIAL / '明日当-前五章合集.md'
-    chapters = sorted(SERIAL.glob('chapter-*-final.md'), key=lambda p: int(p.name.split('-')[1]))
-    for index, file in enumerate(chapters, 1):
-        if int(file.name.split('-')[1]) != index:
-            raise ValueError('连载章节序号不连续')
+    collection = SERIAL / '明日当-前五章合集.md'
+    if collection.is_file():
+        yield 0, collection
+    for file in SERIAL.glob('chapter-*-final.md'):
         yield 0, file
-    if len(chapters) < 6:
-        raise ValueError('连载章节不完整')
-    required = [NOVEL, *(NOVEL / f'试纸{i}号' for i in '二三四')]
-    for folder in required:
-        if not (folder / 'chapter-01-final.md').is_file():
-            raise FileNotFoundError(folder)
     # Skip evidence trees (including copies of prompts, drafts and review rounds).
     for folder in [NOVEL, *sorted(NOVEL.iterdir())]:
         if not folder.is_dir() or folder.name == '核验材料':
@@ -45,15 +50,11 @@ def sources():
 
     yield 1, ROOT / '第2行政年强制回归体检与第3行政年开局.md'
     alignment = sorted((ROOT / '提示词对齐工程').glob('*.md'))
-    if len(alignment) < 4:
-        raise ValueError('提示词对齐工程文档缺失')
     for file in alignment:
         yield 2, file
     yield 1, ADMIN / '第1行政年强制回归体检与第2行政年建议.md'
     orders = [p for p in ADMIN.glob('*参政补充政令.md') if re.match(r'第\d+轮-', p.name)]
     reviews = sorted(ADMIN.glob('*反训复盘.md'))
-    if not orders or not reviews:
-        raise ValueError('缺少参政补充政令或反训复盘')
     for file in sorted(orders, key=lambda p: int(p.name[1:].split('轮')[0]), reverse=True):
         yield 1, file
     for file in reviews + sorted(ADMIN.glob('夜攻*-*实测.md'), reverse=True):
@@ -74,6 +75,10 @@ def sources():
 
 def catalog():
     docs = []
+    candidates = sorted(
+        NOVEL.glob('20??????-*《*》-第*章-定稿.md'),
+        key=lambda path: path.stat().st_mtime_ns, reverse=True)[:2]
+    featured = FEATURED.union(path.relative_to(ROOT).as_posix() for path in candidates)
     for category, path in sources():
         if path.resolve(strict=True) != path or path.is_symlink() or path.parent.is_junction():
             raise ValueError(f'文件位置异常：{path}')
@@ -89,9 +94,18 @@ def catalog():
             if path.parent.name.startswith('试纸') and path.parent.name not in title:
                 title = path.parent.name + ' · ' + title
         name = path.relative_to(ROOT).as_posix()
-        docs.append(dict(id=hashlib.sha256(name.encode()).hexdigest()[:16],
+        chapter = re.search(r'(《.+》)-第(\d+)章-定稿$', path.stem)
+        if chapter:
+            title = f'{chapter[1]}第{chapter[2]}章'
+        elif category:
+            title = re.sub(r'^(?:00|第\d+行政年)-|-five-year-plan$', '', title)
+        docs.append(dict(archived=name not in featured, modified=int(path.stat().st_mtime),
+                         id=hashlib.sha256(name.encode()).hexdigest()[:16],
                          category=category, title=title, source=name, body=body,
                          words=len(re.findall(r'[\u3400-\u9fff]|[a-zA-Z0-9]+', body))))
+    docs.sort(key=lambda doc: doc['modified'], reverse=True)
+    if not docs or not featured.issubset({d['source'] for d in docs}):
+        raise ValueError('精选成果缺失')
     if len({d['id'] for d in docs}) != len(docs):
         raise ValueError('成果编号重复')
     return dict(categories=CATEGORIES, documents=docs)
@@ -114,10 +128,11 @@ with (folder / '.lock').open('a') as lock:
     fcntl.flock(lock, fcntl.LOCK_EX)
     old = current.read_bytes() if current.exists() else None
     if old != data:
-        if old:
-            ids = lambda blob: {d['id'] for d in json.loads(blob)['documents']}
-            if ids(old) - ids(data):
-                raise ValueError('incomplete source set')
+        entries = json.loads(data)['documents']
+        if not entries or len({d['id'] for d in entries}) != len(entries) or any(
+                not d['id'] or not d['title'] or not d['body'] or type(d['archived']) is not bool
+                for d in entries):
+            raise ValueError('invalid catalog')
         with tempfile.NamedTemporaryFile(dir=folder, delete=False) as tmp:
             tmp.write(data)
             tmp.flush()

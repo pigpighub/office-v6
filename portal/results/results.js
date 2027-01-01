@@ -5,6 +5,7 @@ const input = $('input')
 const library = $('#library')
 const reader = $('#reader')
 let documents, categories, current, matches
+let archived = false
 let filter = -1, size = 19, raw = false, savedScroll = 0
 
 function element(tag, text) {
@@ -41,10 +42,11 @@ function link(doc, query) {
   const a = element('a')
   a.href = '#' + doc.id
   const name = element('span', doc.title)
-  a.append(name, element('small', doc.words.toLocaleString('zh-CN') + ' 字'))
+  const label = doc.category === 0 && !doc.archived ? '小说 · 待文风重写中' : categories[doc.category]
+  a.append(name, element('small', label))
   if (query) {
     const at = doc.body.toLowerCase().indexOf(query.toLowerCase())
-    const snippet = at < 0 ? doc.source :
+    const snippet = at < 0 ? doc.title :
       (at > 30 ? '…' : '') + doc.body.slice(Math.max(0, at - 30), at + query.length + 60)
     a.append(element('p', snippet))
     highlight(a, query)
@@ -54,45 +56,25 @@ function link(doc, query) {
 
 function list() {
   current = null
+  $('#archive').hidden = false
   reader.hidden = true
   library.hidden = false
   document.title = '成果索引 · OfficeOS'
   const query = input.value.trim()
   const key = query.toLowerCase()
-  const visible = documents.filter(d => !key || d.search.includes(key))
+  const visible = documents.filter(d => d.archived === archived && (!key || d.search.includes(key)))
   matches = visible.filter(d => filter < 0 || d.category === filter)
   $('#status').textContent = matches.length ? (key ? '找到 ' + matches.length + ' 篇成果' : '') : '未找到匹配的成果'
-  const overview = !key && filter < 0
-  library.classList.toggle('overview', overview)
+  $('#total').textContent = (archived ? '历史归档' : '当前有效成果') + '（' +
+    documents.filter(d => d.archived === archived).length + '）'
+  $('#archive').textContent = archived ? '返回当前成果' :
+    '查看历史归档（' + documents.filter(d => d.archived).length + '）'
   library.replaceChildren()
+  for (const doc of matches) library.append(link(doc, query))
   $('#filters').querySelectorAll('button').forEach((button, i) => {
     const index = i - 1
     button.setAttribute('aria-pressed', index === filter)
-    const group = index < 0 ? visible : visible.filter(d => d.category === index)
-    button.lastChild.textContent = group.length
-    if (index < 0 || !group.length || (filter >= 0 && index !== filter)) return
-    const card = element('section')
-    card.className = 'group g' + index
-    const head = element('div')
-    head.className = 'heading'
-    head.append(element('h2', categories[index]))
-    const art = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
-    const use = document.createElementNS(art.namespaceURI, 'use')
-    use.setAttribute('href', '#art' + index)
-    art.setAttribute('aria-hidden', 'true')
-    art.append(use)
-    head.append(art)
-    card.append(head)
-    // Keep the collection and newest chapter together on the overview.
-    const preview = index === 0 ? [group[0], ...group.filter(d => d.source.endsWith('-final.md')).reverse()
-      .filter(d => d.source.includes('/连载双章实测/'))] : group
-    for (const doc of overview ? preview.slice(0, 3) : group) card.append(link(doc, query))
-    if (overview) {
-      const more = element('button', '查看全部 ' + group.length + ' 篇 →')
-      more.onclick = () => select(index)
-      card.append(more)
-    }
-    library.append(card)
+    button.lastChild.textContent = index < 0 ? visible.length : visible.filter(d => d.category === index).length
   })
 }
 
@@ -153,6 +135,7 @@ function route() {
   if (!current) savedScroll = scrollY
   if (!matches.includes(doc)) {
     input.value = ''
+    archived = doc.archived
     filter = -1
     list()
   }
@@ -160,6 +143,7 @@ function route() {
   document.title = doc.title + ' · 成果索引'
   raw = false
   library.hidden = true
+  $('#archive').hidden = true
   reader.hidden = false
   $('#status').textContent = ''
   $('#meta').textContent = categories[doc.category] + '　/　' + doc.words.toLocaleString('zh-CN') + ' 字'
@@ -202,8 +186,13 @@ async function start() {
   if (!data) return
   documents = data.documents
   categories = data.categories
+  categories[0] = '小说'
   for (const d of documents) d.search = [d.title, d.source, d.body].join('\n').toLowerCase()
-  $('#total').textContent = '共 ' + documents.length + ' 篇'
+  $('#archive').onclick = () => {
+    archived = !archived
+    input.value = ''
+    select(-1)
+  }
   const labels = ['全部', ...categories]
   labels.forEach((title, i) => {
     const button = element('button', title)
@@ -236,7 +225,7 @@ async function start() {
   $('#larger').onclick = () => resize(1)
   history.scrollRestoration = 'manual'
   window.onhashchange = route
-  matches = documents
+  matches = []
   route()
 }
 
